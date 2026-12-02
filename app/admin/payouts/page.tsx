@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
+import { notify } from "@/lib/toast";
 
 interface LedgerEntry {
   id: string;
@@ -98,7 +99,7 @@ export default function AdminPayoutsPage() {
   const markAsConfirmed = async (entryId: string) => {
     const txid = txIdInput[entryId]?.trim();
     if (!txid) {
-      alert("Please enter the Pi transaction ID before confirming.");
+      notify("Please enter the Pi transaction ID before confirming.", "info");
       return;
     }
 
@@ -120,7 +121,7 @@ export default function AdminPayoutsPage() {
       setNotesInput((p) => ({ ...p, [entryId]: "" }));
       await loadPayouts();
     } catch (err: any) {
-      alert("Failed to confirm payout: " + err.message);
+      notify("Failed to confirm payout: " + err.message, "error", err);
     } finally {
       setProcessingId(null);
     }
@@ -141,7 +142,7 @@ export default function AdminPayoutsPage() {
       if (error) throw error;
       await loadPayouts();
     } catch (err: any) {
-      alert("Failed: " + err.message);
+      notify("Failed: " + err.message, "error", err);
     } finally {
       setProcessingId(null);
     }
@@ -165,7 +166,7 @@ export default function AdminPayoutsPage() {
       if (error) throw error;
       await loadPayouts();
     } catch (err: any) {
-      alert("Failed to cancel: " + err.message);
+      notify("Failed to cancel: " + err.message, "error", err);
     } finally {
       setProcessingId(null);
     }

@@ -3,8 +3,9 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { piPay } from "@/lib/piClient";
 import Link from "next/link";
-import { injectMockPiSDK } from "@/lib/piMock";
+import { notify } from "@/lib/toast";
 
 const ADMIN_USER_IDS = [
   "6c392b2f-aa45-4943-b610-0331e480daea",
@@ -24,26 +25,6 @@ export default function MembershipPage() {
   const [paymentProcessing, setPaymentProcessing] = useState(false);
 
   useEffect(() => {
-    // Inject mock Pi SDK for local testing
-    injectMockPiSDK();
-    
-    // Initialize Pi SDK on mount
-    const initPi = () => {
-      const Pi = (window as any).Pi;
-      if (Pi) {
-        try {
-          Pi.init({ version: "2.0", sandbox: false });
-          console.log("✅ Pi SDK initialized on mount");
-        } catch (err) {
-          console.error("❌ Pi SDK init on mount failed:", err);
-        }
-      }
-    };
-    
-    // Try to init immediately and after a delay
-    initPi();
-    setTimeout(initPi, 1000);
-    
     const loadData = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       
@@ -74,161 +55,29 @@ export default function MembershipPage() {
     loadData();
   }, [router]);
 
-  // Function to initiate Pi payment for membership
+  // Initiate the Pi membership payment. All state changes happen server-side
+  // in /api/payments/approve + /complete; this only drives the Pi sheet.
   const initiatePiPayment = async () => {
     if (!user) return;
-
-    const Pi = (window as any).Pi;
-    if (!Pi) {
-      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      if (isLocal) {
-        alert("🔧 Mock Pi SDK not initialized. Please refresh the page.");
-      } else {
-        alert("Pi SDK not available. Please open this in Pi Browser.");
-      }
-      return;
-    }
-
-    // Initialize Pi SDK and authenticate with payment scope
-    try {
-      Pi.init({ version: "2.0", sandbox: false });
-      console.log("✅ Pi SDK initialized");
-      
-      // Authenticate with payment scope. The onIncompletePaymentFound callback
-      // is required by the Pi Platform SDK when requesting the "payments" scope.
-      const authResult = await Pi.authenticate(
-        ["username", "payments", "wallet_address"],
-        (payment: any) => {
-          console.warn("⚠️ Incomplete Pi payment found:", payment);
-        }
-      );
-      console.log("✅ Pi authenticated with payment scope:", authResult);
-
-      if (!authResult?.accessToken) {
-        alert("Pi did not grant the 'payments' permission. Please approve it in Pi Browser and try again.");
-        setPaymentProcessing(false);
-        return;
-      }
-    } catch (err) {
-      console.error("❌ Pi SDK init or auth failed:", err);
-      alert("Failed to authenticate with Pi Network. Please try again.");
-      setPaymentProcessing(false);
-      return;
-    }
-
     setPaymentProcessing(true);
 
-    // Generate unique memo for membership payment
-    const timestamp = Date.now();
-    const memoRef = `MEMBERSHIP-${user.user_metadata?.username || user.id.slice(0, 8)}-${timestamp}`;
+    const memoRef = `MEMBERSHIP-${user.user_metadata?.username || user.id.slice(0, 8)}-${Date.now()}`;
     setMemo(memoRef);
 
-    const paymentData = {
-      amount: 155, // 155 Pi (~$20 USD) for membership
-      memo: memoRef,
-      metadata: {
-        membership_payment: true,
-        user_id: user.id,
-        username: user.user_metadata?.username || user.id.slice(0, 8),
-        recipient: "GCU5JNKCZXFDH3EJFIH5UKCSA24ZUXJC4YB5OZ6AOSYDC4YHIIFJG4SM",
-      },
-    };
-
-    console.log("Creating Pi membership payment:", paymentData);
-
     try {
-      const payment = await Pi.createPayment(paymentData, {
-        onReadyForServerApproval: async (paymentId: string) => {
-          console.log("Membership payment ready for approval:", paymentId);
-
-          // Server-side approval (required by Pi before submitting to blockchain).
-          const res = await fetch("/api/payments/approve", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ paymentId }),
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err?.error || "Server approval failed");
-          }
-
-          // Save payment record
-          await supabase.from("transactions").insert({
-            payment_id: paymentId,
-            tasker_id: user.id,
-            amount: 155,
-            memo: memoRef,
-            status: "payment_pending",
-            type: "membership",
-            created_at: new Date().toISOString(),
-          });
-        },
-        onReadyForServerCompletion: async (paymentId: string, receivedTxid: string) => {
-          console.log("Membership payment completed:", { paymentId, txid: receivedTxid });
-
-          // Server-side completion (proves to Pi the app has the txid).
-          const res = await fetch("/api/payments/complete", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ paymentId, txid: receivedTxid }),
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err?.error || "Server completion failed");
-          }
-
-          // Update transaction with TXID
-          await supabase
-            .from("transactions")
-            .update({ 
-              txid: receivedTxid,
-              status: "payment_submitted",
-              submitted_at: new Date().toISOString(),
-            })
-            .eq("payment_id", paymentId);
-
-          // Update membership record
-          await supabase
-            .from("memberships")
-            .update({
-              payment_txid: receivedTxid,
-              status: "pending_review",
-              updated_at: new Date().toISOString(),
-            })
-            .eq("user_id", user.id);
-
-          setTxid(receivedTxid);
-          setSubmitted(true);
-          setShowPaymentModal(false);
-          setPaymentProcessing(false);
-        },
-        onCancel: async (paymentId: string) => {
-          console.log("Membership payment cancelled:", paymentId);
-          await supabase
-            .from("transactions")
-            .update({ status: "cancelled" })
-            .eq("payment_id", paymentId);
-          setPaymentProcessing(false);
-          alert("Payment was cancelled");
-        },
-        onError: async (error: any, paymentId?: string) => {
-          console.error("Membership payment error:", error);
-          await supabase.from("payment_errors").insert({
-            payment_id: paymentId || "unknown",
-            error: JSON.stringify(error),
-            type: "membership",
-            created_at: new Date().toISOString(),
-          });
-          setPaymentProcessing(false);
-          alert("Payment failed: " + (error?.message || "Unknown error"));
-        },
+      const { txid: receivedTxid } = await piPay({
+        amount: 155, // must equal MEMBERSHIP_PRICE_PI in /api/payments/approve
+        memo: memoRef,
+        metadata: { membership_payment: true, user_id: user.id },
       });
-
-      console.log("Membership payment created:", payment);
-    } catch (err) {
-      console.error("Failed to create membership payment:", err);
+      setTxid(receivedTxid);
+      setSubmitted(true);
+      setShowPaymentModal(false);
+    } catch (err: any) {
+      console.error("Membership payment failed:", err);
+      notify(err?.cancelled ? "Payment cancelled." : "The payment didn't go through. Please try again.", err?.cancelled ? "info" : "error", err);
+    } finally {
       setPaymentProcessing(false);
-      alert("Failed to create payment: " + (err as Error).message);
     }
   };
 
@@ -250,7 +99,7 @@ export default function MembershipPage() {
 
       if (error) {
         console.error("Error submitting payment:", error);
-        alert("Failed to submit. Please try again.");
+        notify("We couldn't submit that. Please try again.", "error");
         setSubmitting(false);
         return;
       }
@@ -258,7 +107,7 @@ export default function MembershipPage() {
       setSubmitted(true);
     } catch (err) {
       console.error("Error:", err);
-      alert("An error occurred");
+      notify("Something went wrong. Please try again.", "error");
     } finally {
       setSubmitting(false);
     }

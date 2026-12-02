@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { decryptWallet } from "@/lib/walletEncryption";
+import { getAuthenticatedUser } from "@/lib/apiAuth";
 
 const PI_HORIZON_URL = "https://api.mainnet.minepi.com";
 
@@ -45,22 +46,35 @@ async function resolveRecipientWallet(
 
 export async function POST(req: Request) {
   try {
-    const { txid, expectedRecipient, expectedAmount, taskId } = await req.json();
+    const user = await getAuthenticatedUser(req);
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    if (!txid) {
+    const { txid, taskId } = await req.json();
+
+    if (!txid || typeof txid !== "string" || !taskId) {
       return NextResponse.json(
-        { error: "Missing transaction ID." },
+        { error: "Missing transaction ID or task ID." },
         { status: 400 }
       );
     }
 
-    // Resolve recipient wallet: prefer server-side lookup via taskId (secure),
-    // fall back to client-supplied expectedRecipient for legacy calls.
-    let recipientWallet = expectedRecipient || null;
-    if (!recipientWallet && taskId) {
-      const { wallet } = await resolveRecipientWallet(taskId);
-      recipientWallet = wallet;
-    }
+    // Recipient + amount come from the task, never from the client.
+    const admin = getAdminClient();
+    const { data: task } = await admin
+      .from("tasks")
+      .select("id, poster_id, budget, payment_txid, status")
+      .eq("id", taskId)
+      .single();
+    if (!task) return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    if (task.poster_id !== user.id) return NextResponse.json({ error: "Only the task poster can submit payment" }, { status: 403 });
+    if (task.payment_txid) return NextResponse.json({ error: "This task already has a verified payment" }, { status: 409 });
+
+    // A txid can only ever be consumed once across all tasks.
+    const { data: used } = await admin.from("tasks").select("id").eq("payment_txid", txid.trim()).maybeSingle();
+    if (used) return NextResponse.json({ error: "This transaction ID has already been used for another task" }, { status: 409 });
+
+    const expectedAmount = Number(task.budget);
+    const { wallet: recipientWallet, freelancerId } = await resolveRecipientWallet(taskId);
 
     if (!recipientWallet) {
       return NextResponse.json(
@@ -139,6 +153,33 @@ export async function POST(req: Request) {
           error: `Payment amount (${paidAmount.toFixed(4)} π) is less than the agreed task budget (${requiredAmount.toFixed(4)} π).`,
         },
         { status: 400 }
+      );
+    }
+
+    // Persist server-side, conditionally (idempotent). The client no longer writes tasks/transactions.
+    const now = new Date().toISOString();
+    const { data: updated } = await admin
+      .from("tasks")
+      .update({ status: "completed", payment_status: "completed", payment_txid: txData.hash, payment_completed_at: now })
+      .eq("id", taskId)
+      .is("payment_txid", null)
+      .select("id")
+      .maybeSingle();
+
+    if (updated) {
+      await admin.from("payment_ledger").upsert(
+        {
+          task_id: taskId,
+          tasker_id: user.id,
+          freelancer_id: freelancerId,
+          amount_pi: paidAmount,
+          currency: "PI",
+          payment_status: "payment_sent",
+          transaction_reference: txData.hash,
+          confirmed_by_tasker: true,
+          updated_at: now,
+        },
+        { onConflict: "transaction_reference" }
       );
     }
 

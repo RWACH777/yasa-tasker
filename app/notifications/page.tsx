@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import Sidebar from "@/app/components/Sidebar";
+import { markNotificationsRead } from "@/lib/markRead";
 
 interface Application {
   id: string;
@@ -70,13 +71,14 @@ export default function NotificationsPage() {
       .order("created_at", { ascending: false });
 
     setNotifications(data || []);
+
+    // Opening this page counts as seeing them: clear the badge in the database.
+    // The list keeps its "new" highlight for this visit.
+    if ((data || []).some((n) => !n.read)) markNotificationsRead();
   };
 
   const markAsRead = async (notificationId: string) => {
-    await supabase
-      .from("notifications")
-      .update({ read: true })
-      .eq("id", notificationId);
+    await markNotificationsRead(notificationId);
 
     setNotifications(
       notifications.map((n) =>

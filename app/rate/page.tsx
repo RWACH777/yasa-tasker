@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import RatingModal from "@/app/components/RatingModal";
+import { notify } from "@/lib/toast";
 
 interface UserProfile {
   id: string;
@@ -143,16 +144,16 @@ export default function RatePage() {
       // Redirect based on role
       if (role === "tasker") {
         // Tasker rated freelancer, go back to dashboard
-        alert("Thank you for rating! Your feedback helps the community.");
+        notify("Thanks for your rating! It helps the community.", "success");
         router.push("/dashboard");
       } else {
         // Freelancer rated tasker, go back to chat
-        alert("Thank you for rating! Your feedback helps the community.");
+        notify("Thanks for your rating! It helps the community.", "success");
         router.push(`/chat?task=${taskId}&user=${otherUser.id}`);
       }
     } catch (err: unknown) {
       setSubmitting(false);
-      alert("Failed to submit rating: " + getErrorMessage(err));
+      notify("Your rating didn't save. Please try again.", "error", getErrorMessage(err));
     }
   };
 

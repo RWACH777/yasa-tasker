@@ -5,6 +5,7 @@ import { UserProvider, useUser } from "@/context/UserContext";
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Script from "next/script";
+import Toaster from "@/app/components/Toaster";
 
 // --- Auth wrapper to protect routes ---
 function AuthWrapper({ children }: { children: React.ReactNode }) {
@@ -48,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           onLoad={() => {
             try {
               if (typeof window !== "undefined" && (window as any).Pi) {
-                (window as any).Pi.init({ version: "2.0", sandbox: false });
+                (window as any).Pi.init({ version: "2.0", sandbox: process.env.NEXT_PUBLIC_PI_SANDBOX === "true" });
                 console.log("✅ Pi SDK initialized via RootLayout");
               } else {
                 console.warn("⚠️ Pi SDK not available in window");
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <UserProvider>
           <AuthWrapper>{children}</AuthWrapper>
         </UserProvider>
+        <Toaster />
       </body>
     </html>
   );

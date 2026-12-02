@@ -31,16 +31,19 @@ CREATE TABLE IF NOT EXISTS submissions (
 ALTER TABLE submissions ENABLE ROW LEVEL SECURITY;
 
 -- Freelancer can insert/update their own submissions
+DROP POLICY IF EXISTS "Freelancer can manage own submissions" ON submissions;
 CREATE POLICY "Freelancer can manage own submissions" ON submissions
   FOR ALL USING (freelancer_id = auth.uid());
 
 -- Tasker can read submissions for their tasks
+DROP POLICY IF EXISTS "Tasker can read submissions for their tasks" ON submissions;
 CREATE POLICY "Tasker can read submissions for their tasks" ON submissions
   FOR SELECT USING (
     task_id IN (SELECT id FROM tasks WHERE poster_id = auth.uid())
   );
 
 -- Tasker can update submission status (accept/revision/dispute)
+DROP POLICY IF EXISTS "Tasker can update submission status" ON submissions;
 CREATE POLICY "Tasker can update submission status" ON submissions
   FOR UPDATE USING (
     task_id IN (SELECT id FROM tasks WHERE poster_id = auth.uid())
@@ -60,9 +63,11 @@ CREATE TABLE IF NOT EXISTS disputes (
 
 ALTER TABLE disputes ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can raise disputes for their tasks" ON disputes;
 CREATE POLICY "Users can raise disputes for their tasks" ON disputes
   FOR INSERT WITH CHECK (raised_by = auth.uid());
 
+DROP POLICY IF EXISTS "Users can view their own disputes" ON disputes;
 CREATE POLICY "Users can view their own disputes" ON disputes
   FOR SELECT USING (
     raised_by = auth.uid() OR

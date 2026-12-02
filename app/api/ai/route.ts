@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { getAuthenticatedUser } from "@/lib/apiAuth";
+import { MEMBERSHIP_ENABLED } from "@/lib/membership";
 
 const MAX_CONTENT_LENGTH = 8000;
 
@@ -77,7 +78,9 @@ export async function POST(req: Request) {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (!adminData) {
+    // While the subscription is switched off (NEXT_PUBLIC_MEMBERSHIP_ENABLED != "true"),
+    // AI is open to every logged-in user.
+    if (!adminData && MEMBERSHIP_ENABLED) {
       const { data: membership } = await supabaseAdmin
         .from("memberships")
         .select("status, last_paid_at, started_at, created_at")

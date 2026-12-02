@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
+import { notify } from "@/lib/toast";
 
 export default function PaymentSummaryPage() {
   const searchParams = useSearchParams();
@@ -47,7 +48,7 @@ export default function PaymentSummaryPage() {
 
       if (taskError) {
         console.error("Failed to update task:", taskError);
-        alert("Failed to confirm payment. Please try again.");
+        notify("We couldn't confirm the payment. Please try again.", "error");
         setConfirming(false);
         return;
       }
@@ -62,7 +63,7 @@ export default function PaymentSummaryPage() {
       router.push(`/rate?task=${taskId}&user=${toUid}&role=tasker`);
     } catch (err) {
       console.error("Error confirming payment:", err);
-      alert("An error occurred. Please try again.");
+      notify("Something went wrong. Please try again.", "error");
       setConfirming(false);
     }
   };

@@ -3,10 +3,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { piPay } from "@/lib/piClient";
 import Link from "next/link";
 import { setUserOnline, setUserOffline, getUserOnlineStatus } from "@/app/utils/presenceHelpers";
 import RatingModal from "@/app/components/RatingModal";
-import { injectMockPiSDK } from "@/lib/piMock";
+import { notify } from "@/lib/toast";
+import { markConversationRead } from "@/lib/markRead";
 
 interface Message {
   id: string;
@@ -78,9 +80,6 @@ export default function ChatPage() {
 
   // Load current user
   useEffect(() => {
-    // Inject mock Pi SDK for local testing
-    injectMockPiSDK();
-    
     const loadUser = async () => {
       const { data } = await supabase.auth.getSession();
       if (data.session?.user) {
@@ -407,27 +406,13 @@ export default function ChatPage() {
     loadMessages();
 
     // Mark all unread messages from other user as read
-    const markMessagesAsRead = async () => {
-      try {
-        // Mark all messages from the other user in this conversation as read
-        const readQuery = supabase
-          .from("messages")
-          .update({ read: true })
-          .eq("sender_id", otherUserId)
-          .eq("receiver_id", user.id)
-          .or("read.eq.false,read.is.null");
-
-        const { error } = await readQuery;
-
-        if (error) {
-          console.error("Error marking messages as read:", error.message || error);
-        } else {
-          console.log("✅ Messages marked as read");
-        }
-      } catch (err) {
-        console.error("Exception marking messages as read:", err);
-      }
+    // Done on the server (see /api/mark-read) so it can't be silently blocked.
+    // It runs when the chat opens, when the user leaves it, and when the app is
+    // hidden, so messages that arrived while the chat was open are covered too.
+    const markMessagesAsRead = () => {
+      if (otherUserId) markConversationRead(otherUserId);
     };
+    window.addEventListener("pagehide", markMessagesAsRead);
 
     markMessagesAsRead();
 
@@ -578,6 +563,8 @@ export default function ChatPage() {
     return () => {
       subscription.unsubscribe();
       clearInterval(pollInterval);
+      window.removeEventListener("pagehide", markMessagesAsRead);
+      markMessagesAsRead(); // leaving the chat: everything on screen has been seen
     };
   }, [user?.id, otherUserId, taskId]);
 
@@ -803,7 +790,7 @@ export default function ChatPage() {
 
     // Ensure we have a valid task_id
     if (!taskId) {
-      alert("Cannot send message: No active approved task found. Only a tasker can open a task chat after approving an application.");
+      notify("You can chat here once the tasker approves an application for this task.", "info");
       return;
     }
 
@@ -838,7 +825,7 @@ export default function ChatPage() {
     if (error) {
       const errorMsg = `❌ Failed to send message: ${error.message}`;
       setError(errorMsg);
-      alert("Failed to save message: " + error.message);
+      notify("Your message didn't send. Please try again.", "error", error);
       // Remove optimistic message on error
       setMessages((prev) => prev.filter((m) => m.id !== optimisticMessage.id));
     } else if (data && data[0]) {
@@ -1197,154 +1184,26 @@ export default function ChatPage() {
     }
   };
 
-  // Function to proceed with Pi payment after modal confirmation
+  // Proceed with the Pi payment after modal confirmation. Approval, completion
+  // and all DB writes (transaction, task status, ledger) happen server-side.
   const proceedWithPayment = async () => {
     if (!paymentDetails || !taskId) return;
-
-    const { amount, memoRef, recipientUsername, freelancerProfile } = paymentDetails;
-
-    const Pi = (window as any).Pi;
-    if (!Pi) {
-      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      if (isLocal) {
-        alert("🔧 Mock Pi SDK not initialized. Please refresh the page.");
-      } else {
-        alert("Pi SDK not available");
-      }
-      setShowPaymentModal(false);
-      return;
-    }
-
-    // Initialize Pi SDK and authenticate with the payments scope before
-    // creating a payment. Per Pi Platform docs, createPayment requires a prior
-    // successful authenticate(["payments"], onIncompletePaymentFound).
-    try {
-      Pi.init({ version: "2.0", sandbox: false });
-      const authResult = await Pi.authenticate(
-        ["username", "payments", "wallet_address"],
-        (payment: any) => {
-          console.warn("⚠️ Incomplete Pi payment found:", payment);
-        }
-      );
-      if (!authResult?.accessToken) {
-        alert("Pi did not grant the 'payments' permission. Please approve it in Pi Browser and try again.");
-        setShowPaymentModal(false);
-        return;
-      }
-      console.log("✅ Pi SDK initialized and authenticated for payments");
-    } catch (err) {
-      console.error("❌ Pi SDK init/auth failed:", err);
-      alert("Failed to authenticate with Pi Network. Please try again.");
-      setShowPaymentModal(false);
-      return;
-    }
-
-    // Create payment data
-    const paymentData = {
-      amount: amount,
-      memo: memoRef,
-      metadata: {
-        task_id: taskId,
-        freelancer_username: freelancerProfile?.username || "unknown",
-        tasker_username: user?.username || "unknown",
-        recipient: recipientUsername,
-      },
-    };
-
-    console.log("Creating Pi payment:", paymentData);
+    const { amount, memoRef, recipientUsername } = paymentDetails;
 
     try {
-      const payment = await Pi.createPayment(paymentData, {
-        onReadyForServerApproval: async (paymentId: string) => {
-          console.log("Payment ready for approval:", paymentId);
-
-          // Server-side approval (required by Pi before submitting to blockchain).
-          const res = await fetch("/api/payments/approve", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ paymentId }),
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err?.error || "Server approval failed");
-          }
-
-          // Save transaction record
-          await supabase.from("transactions").insert({
-            payment_id: paymentId,
-            task_id: taskId,
-            tasker_id: user?.id,
-            freelancer_id: otherUserId,
-            amount: amount,
-            memo: memoRef,
-            status: "payment_pending",
-            created_at: new Date().toISOString(),
-          });
-
-          // Update task status
-          await supabase
-            .from("tasks")
-            .update({ status: "payment_pending" })
-            .eq("id", taskId);
-        },
-        onReadyForServerCompletion: async (paymentId: string, txid: string) => {
-          console.log("Payment ready for completion:", { paymentId, txid });
-
-          // Server-side completion (proves to Pi the app has the txid).
-          const res = await fetch("/api/payments/complete", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ paymentId, txid }),
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err?.error || "Server completion failed");
-          }
-
-          // Update transaction with TXID
-          await supabase
-            .from("transactions")
-            .update({ 
-              txid: txid,
-              status: "payment_submitted",
-              submitted_at: new Date().toISOString(),
-            })
-            .eq("payment_id", paymentId);
-
-          // Close modal and redirect to payment summary
-          setShowPaymentModal(false);
-          setPaymentDetails(null);
-          router.push(`/payment-summary?task=${taskId}&txid=${txid}&memo=${memoRef}&amount=${amount}&to=${recipientUsername}`);
-        },
-        onCancel: async (paymentId: string) => {
-          console.log("Payment cancelled:", paymentId);
-          await supabase
-            .from("transactions")
-            .update({ status: "cancelled" })
-            .eq("payment_id", paymentId);
-          setShowPaymentModal(false);
-          setPaymentDetails(null);
-          alert("Payment was cancelled");
-        },
-        onError: async (error: any, paymentId?: string) => {
-          console.error("Payment error:", error);
-          await supabase.from("payment_errors").insert({
-            payment_id: paymentId || "unknown",
-            error: JSON.stringify(error),
-            created_at: new Date().toISOString(),
-          });
-          setShowPaymentModal(false);
-          setPaymentDetails(null);
-          alert("Payment failed: " + (error?.message || "Unknown error"));
-        },
+      const { txid } = await piPay({
+        amount,
+        memo: memoRef,
+        metadata: { task_id: taskId, recipient: recipientUsername },
       });
-
-      console.log("Payment created:", payment);
-    } catch (err) {
-      console.error("Failed to create payment:", err);
       setShowPaymentModal(false);
       setPaymentDetails(null);
-      alert("Failed to create payment: " + (err as Error).message);
+      router.push(`/payment-summary?task=${taskId}&txid=${txid}&memo=${encodeURIComponent(memoRef)}&amount=${amount}&to=${encodeURIComponent(recipientUsername)}`);
+    } catch (err: any) {
+      console.error("Payment failed:", err);
+      setShowPaymentModal(false);
+      setPaymentDetails(null);
+      notify(err?.cancelled ? "Payment cancelled." : "The payment didn't go through. Please try again.", err?.cancelled ? "info" : "error", err);
     }
   };
 
@@ -1416,13 +1275,13 @@ export default function ChatPage() {
               <button
                 onClick={async () => {
                   if (!task || !otherUser) {
-                    alert("Task or freelancer information not loaded");
+                    notify("Still loading the task details. Please try again in a moment.", "info");
                     return;
                   }
 
                   const amount = task?.budget || task?.price || 0;
                   if (amount <= 0) {
-                    alert("Invalid task amount");
+                    notify("This task has no budget set, so it can't be paid yet.", "error");
                     return;
                   }
 
@@ -1461,7 +1320,7 @@ export default function ChatPage() {
                         router.push(`/rate?task=${taskId}&user=${taskPosterId}&role=freelancer`);
                       } catch (err) {
                         console.error("Error confirming receipt:", err);
-                        alert("Failed to confirm. Please try again.");
+                        notify("We couldn't confirm that right now. Please try again.", "error", err);
                       }
                     }}
                     className="glass-button glass-button-success px-2 py-1 text-xs animate-pulse"
@@ -1478,7 +1337,7 @@ export default function ChatPage() {
                         .single();
 
                       if (!txData) {
-                        alert("Transaction data not found");
+                        notify("We couldn't find the payment record for this task. Please contact support.", "error");
                         return;
                       }
 
@@ -1498,7 +1357,7 @@ export default function ChatPage() {
 
                       if (error) {
                         console.error("Failed to create dispute:", error);
-                        alert("Failed to submit dispute. Please try again.");
+                        notify("We couldn't send your report. Please try again.", "error", error);
                         return;
                       }
 
@@ -1508,11 +1367,11 @@ export default function ChatPage() {
                         .update({ status: "payout_disputed" })
                         .eq("id", taskId);
 
-                      alert("Payout dispute submitted. Admin will review it soon.");
+                      notify("Thanks — we've flagged this payment and an admin will look into it.", "success");
                     }}
                     className="glass-button bg-red-500/50 hover:bg-red-500/70 px-2 py-1 text-xs"
                   >
-                    No, Request Payout
+                    No, I Didn&apos;t Receive It
                   </button>
                 </div>
               </div>
@@ -1533,79 +1392,6 @@ export default function ChatPage() {
               </button>
             )}
             
-            {/* Freelancer Payout Request Button */}
-            {taskId && transaction?.status === "completed" && 
-             String(user?.id) !== String(taskPosterId) && 
-             !payoutRequest && (
-              <button
-                onClick={async () => {
-                  if (!confirm(`Request payout of ${transaction.task_amount?.toFixed(2)} π?`)) return;
-                  
-                  setRequestingPayout(true);
-                  try {
-                    const { error } = await supabase.from("payout_requests").insert({
-                      task_id: taskId,
-                      transaction_id: transaction.id,
-                      freelancer_uid: user?.id,
-                      freelancer_username: user?.username,
-                      amount: transaction.task_amount,
-                      fee_amount: transaction.platform_fee_amount,
-                      status: "pending",
-                    });
-                    
-                    if (error) throw error;
-                    
-                    alert("Payout request submitted! Admin will process it soon.");
-                    await loadTransaction();
-                  } catch (err: any) {
-                    alert("Failed to request payout: " + err.message);
-                  } finally {
-                    setRequestingPayout(false);
-                  }
-                }}
-                disabled={requestingPayout}
-                className="glass-button glass-button-primary px-2 md:px-4 py-1 md:py-2 text-xs md:text-sm animate-pulse"
-                title="Request your payout from admin"
-              >
-                {requestingPayout ? "Requesting..." : `Request Payout (${transaction.task_amount?.toFixed(2)} π)`}
-              </button>
-            )}
-            
-            {/* Payout Status for Freelancer */}
-            {payoutRequest && (
-              <div className="flex items-center gap-2">
-                <span className={`text-xs px-2 py-1 rounded ${
-                  payoutRequest.status === "pending" 
-                    ? "bg-yellow-500/20 text-yellow-400" 
-                    : payoutRequest.status === "completed"
-                    ? "bg-green-500/20 text-green-400"
-                    : "bg-red-500/20 text-red-400"
-                }`}>
-                  Payout {payoutRequest.status}
-                </span>
-                {payoutRequest.status === "completed" && payoutRequest.pi_txid && (
-                  <span className="text-xs glass-text-muted">
-                    TX: {payoutRequest.pi_txid.slice(0, 8)}...
-                  </span>
-                )}
-              </div>
-            )}
-            
-            {/* Freelancer Rating Button - Show after payout completed */}
-            {payoutRequest?.status === "completed" && 
-             String(user?.id) !== String(taskPosterId) && 
-             !hasRatedThisTask && (
-              <button
-                onClick={() => {
-                  // Redirect to rating page for freelancer to rate tasker
-                  window.location.href = `/rate?task=${taskId}&user=${taskPosterId}&role=freelancer`;
-                }}
-                className="glass-button glass-button-success px-2 md:px-4 py-1 md:py-2 text-xs md:text-sm animate-pulse"
-                title="Rate your experience with the tasker"
-              >
-                Rate Tasker
-              </button>
-            )}
             <Link
               href="/messages"
               className="glass-button glass-button-primary px-2 md:px-4 py-1.5 md:py-2 text-xs md:text-sm whitespace-nowrap flex-shrink-0"

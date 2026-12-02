@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
+import { notify } from "@/lib/toast";
 
 const AI_TOOLS = [
   { id: "improve_writing", label: "✍️ Improve Writing", category: "writing" },
@@ -149,7 +150,7 @@ export default function WorkspacePage() {
 
     const MAX_SIZE = 5 * 1024 * 1024;
     if (file.size > MAX_SIZE) {
-      alert("File too large. Maximum 5MB allowed.");
+      notify("That file is too big. The limit is 5 MB.", "error");
       return;
     }
 
@@ -168,7 +169,7 @@ export default function WorkspacePage() {
 
       setFileUrls((prev) => [...prev, result.url]);
     } catch (err: any) {
-      alert("Upload failed: " + err.message);
+      notify("The upload didn't work. Please try again.", "error", err);
     } finally {
       setUploadingFile(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -179,7 +180,7 @@ export default function WorkspacePage() {
 
   const handleSubmit = async () => {
     if (!content.trim() && fileUrls.length === 0) {
-      alert("Please add some content or files before submitting.");
+      notify("Add your work or a file before submitting.", "info");
       return;
     }
 
@@ -205,7 +206,7 @@ export default function WorkspacePage() {
     }
 
     if (result.error) {
-      alert("Failed to submit: " + result.error.message);
+      notify("Your submission didn't go through. Please try again.", "error", result.error);
       setSubmitting(false);
       return;
     }

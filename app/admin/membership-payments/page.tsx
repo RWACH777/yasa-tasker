@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
+import { notify } from "@/lib/toast";
 
 const ADMIN_USER_IDS = [
   "6c392b2f-aa45-4943-b610-0331e480daea",
@@ -87,7 +88,7 @@ export default function AdminMembershipPaymentsPage() {
   }, [isAdmin, loadMembers]);
 
   const handleApprove = async (m: Member) => {
-    if (!m.payment_txid) { alert("No TXID — ask user to submit their transaction ID first."); return; }
+    if (!m.payment_txid) { notify("No TXID — ask the user to submit their transaction ID first.", "info"); return; }
     setActionId(m.id + "approve");
 
     // Check for TXID reuse
@@ -100,7 +101,7 @@ export default function AdminMembershipPaymentsPage() {
       .limit(1);
 
     if (dup && dup.length > 0) {
-      alert("⚠️ Duplicate TXID — this transaction was already used to activate another account.");
+      notify("Duplicate TXID — this transaction was already used to activate another account.", "error");
       setActionId(null);
       return;
     }
@@ -110,7 +111,7 @@ export default function AdminMembershipPaymentsPage() {
       .update({ status: "active", last_paid_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq("id", m.id);
 
-    if (error) { alert("Failed to approve: " + error.message); setActionId(null); return; }
+    if (error) { notify("Failed to approve: " + error.message, "error", error); setActionId(null); return; }
 
     // Notify the user
     await supabase.from("notifications").insert({

@@ -5,24 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useUser } from "@/context/UserContext";
 import { supabase } from "@/lib/supabaseClient";
-import { injectMockPiSDK } from "@/lib/piMock";
+import { piInit, piAuthenticate, isMockMode } from "@/lib/piClient";
+import { membershipIsExpired } from "@/lib/membership";
+import { notify } from "@/lib/toast";
 
 const ADMIN_USER_IDS = [
   "6c392b2f-aa45-4943-b610-0331e480daea",
   "43f3c79f-ed30-4808-8273-41e382039f3a",
 ];
-
-const membershipIsExpired = (membership: any) => {
-  if (!membership) return true;
-  if (membership.status === "expired") return true;
-  if (membership.status === "pending_review") return true;
-
-  const baseDate = membership.last_paid_at || membership.started_at || membership.created_at;
-  if (!baseDate) return true;
-
-  const daysSinceBase = Math.floor((Date.now() - new Date(baseDate).getTime()) / (1000 * 60 * 60 * 24));
-  return daysSinceBase >= 30;
-};
 
 export default function Home() {
   const router = useRouter();
@@ -38,9 +28,6 @@ export default function Home() {
   // On mount: Check for existing session and inject mock Pi SDK
   useEffect(() => {
     console.log("📍 Landing page - checking session...");
-    
-    // Inject mock Pi SDK for local testing
-    injectMockPiSDK();
     
     // Check for existing Supabase session
     const checkExistingSession = async () => {
@@ -97,66 +84,11 @@ export default function Home() {
     }
   };
 
-  // Initialize Pi SDK
+  // Initialize Pi SDK once (layout already loads the script).
   useEffect(() => {
-    const loadPi = () => {
-      try {
-        const isLocal = typeof window !== "undefined" && window.location.hostname === "localhost";
-        
-        if (isLocal) {
-          console.log("🔧 Local mode: Pi SDK init skipped");
-          setPiReady(true);
-          return;
-        }
-
-        if (typeof window !== "undefined" && (window as any).Pi) {
-          console.log("✅ Pi SDK found, initializing...");
-          try {
-            (window as any).Pi.init({
-              version: "2.0",
-              sandbox: false,
-            });
-            console.log("✅ Pi SDK initialized successfully");
-          } catch (initError) {
-            console.error("❌ Pi SDK initialization failed:", initError);
-          }
-          setPiReady(true);
-        } else {
-          console.log("⚙️ Waiting for Pi SDK...");
-          const check = setInterval(() => {
-            if ((window as any).Pi) {
-              console.log("✅ Pi SDK found after delay");
-              
-              try {
-                (window as any).Pi.init({
-                  version: "2.0",
-                  sandbox: false,
-                });
-                console.log("✅ Pi SDK initialized successfully");
-              } catch (initError) {
-                console.error("❌ Pi SDK initialization failed:", initError);
-              }
-              
-              setPiReady(true);
-              clearInterval(check);
-            }
-          }, 500);
-
-          setTimeout(() => {
-            clearInterval(check);
-            if (!((window as any).Pi)) {
-              console.warn("⚠️ Pi SDK not loaded after 5s, allowing login anyway");
-              setPiReady(true);
-            }
-          }, 5000);
-        }
-      } catch (err) {
-        console.error("❌ Pi SDK initialization failed:", err);
-        setPiReady(true);
-      }
-    };
-
-    loadPi();
+    piInit()
+      .catch((e) => console.warn("Pi SDK init:", e?.message))
+      .finally(() => setPiReady(true));
   }, []);
 
   const handlePiLogin = async () => {
@@ -168,94 +100,38 @@ export default function Home() {
       setIsLoading(true);
       console.log("🔵 handlePiLogin started");
 
-      const isLocal = window.location.hostname === "localhost" || 
-                      window.location.hostname === "127.0.0.1";
-      let username, pi_uid, avatar_url, wallet_address;
+      let username: string | undefined, pi_uid: string | undefined;
+      let avatar_url: string | null = null, wallet_address: string | null = null;
+      let accessToken: string | undefined;
 
-      if (isLocal) {
-        step = "Local mode";
-        console.log("🔧 Local mode: Using mock Pi SDK");
-        // In local mode, we'll use a mock user but still need to authenticate via mock SDK
-        const Pi = (window as any).Pi;
-        if (Pi?.authenticate) {
-          try {
-            const mockAuth = await Pi.authenticate(["username"], () => {});
-            username = mockAuth.user?.username || "LocalUser";
-            pi_uid = mockAuth.user?.uid || "local_user_123";
-          } catch (e) {
-            username = "LocalUser";
-            pi_uid = "local_user_123";
-          }
-        } else {
-          username = "LocalUser";
-          pi_uid = "local_user_123";
-        }
-        avatar_url = null;
-        wallet_address = null;
+      if (isMockMode()) {
+        step = "Mock mode";
+        username = "LocalUser";
+        pi_uid = "local_user_123";
       } else {
-        step = "Checking Pi SDK";
-        const Pi = (window as any).Pi;
-        if (!Pi) {
-          alert("⚠️ Pi SDK not loaded yet. Please wait a moment and try again.");
-          setIsLoading(false);
-          return;
-        }
-
         step = "Pi.authenticate";
-        console.log("✅ Pi SDK ready, calling authenticate with wallet_address...");
-
-        try {
-          const scopes = ["username", "payments", "wallet_address"];
-          authResult = await Pi.authenticate(scopes, (payment: any) => {
-            console.log("🪙 Incomplete payment:", payment);
-          });
-          console.log("✅ Pi authenticate success:", authResult);
-        } catch (authError: any) {
-          console.error("❌ Pi authenticate failed:", authError);
-          throw new Error("Pi authentication failed: " + (authError?.message || JSON.stringify(authError)));
-        }
-
-        step = "Checking auth result";
-        if (!authResult?.user) {
-          throw new Error("Pi authentication returned no user data");
-        }
-
-        username = authResult.user.username ?? "Unknown";
-        pi_uid = authResult.user.uid ?? "";
-        avatar_url = authResult.user.photo ?? null;
-        wallet_address = (authResult.user as any).wallet_address ?? null;
-
-        console.log("🔍 Pi authResult.user keys:", Object.keys(authResult.user));
-        console.log("🔍 Pi authResult.user full:", JSON.stringify(authResult.user, null, 2));
-        console.log("🔑 wallet_address from Pi:", wallet_address);
+        // Scopes: username + payments + wallet_address. Incomplete payments are
+        // resolved inside piAuthenticate via /api/payments/incomplete.
+        authResult = await piAuthenticate(true);
+        accessToken = authResult.accessToken;
+        avatar_url = (authResult.user as any).photo ?? null;
+        wallet_address = authResult.user.wallet_address ?? null;
+        // username/pi_uid are resolved server-side from the access token.
       }
 
-      step = "API test";
-      console.log("🔵 Calling /api/login with:", { pi_uid, username });
-      
-      try {
-        const testResponse = await fetch("/api/test");
-        const testResult = await testResponse.json();
-        console.log("✅ API connectivity test passed:", testResult);
-      } catch (testError: any) {
-        console.error("❌ API connectivity test failed:", testError);
-        alert("API test failed: " + testError.message);
-        throw new Error("API server is not responding");
-      }
-      
       step = "/api/login call";
       let response, result;
       try {
         response = await fetch("/api/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pi_uid, username, avatar_url, wallet_address }),
+          body: JSON.stringify({ accessToken, pi_uid, username, avatar_url, wallet_address }),
         });
         result = await response.json();
         console.log("🔵 /api/login response:", { ok: response.ok, status: response.status, result });
       } catch (fetchError: any) {
         console.error("❌ Network error calling /api/login:", fetchError);
-        alert("Network error: " + fetchError.message);
+        // Friendly message is shown in the catch below
         throw new Error("Network error: Could not reach login server");
       }
 
@@ -263,12 +139,14 @@ export default function Home() {
       if (!response.ok) {
         const errorMsg = result.error || "Unknown";
         const errorDetails = result.details || "";
-        alert("Server error: " + errorMsg + (errorDetails ? " - " + errorDetails : ""));
+        console.error("Login server error:", errorMsg, errorDetails);
         throw new Error(result.error || "Failed to save user");
       }
 
       step = "Setting session";
       console.log("✅ User synced with Supabase:", result);
+      username = result.user?.username ?? username;
+      pi_uid = result.user?.pi_uid ?? pi_uid;
 
       if (result.access_token && result.refresh_token) {
         console.log("🔵 Setting Supabase session...");
@@ -279,7 +157,7 @@ export default function Home() {
         
         if (sessionError) {
           console.error(" Error setting session:", sessionError);
-          alert("Session error: " + sessionError.message);
+          // Friendly message is shown in the catch below
           throw new Error("Failed to set user session: " + sessionError.message);
         }
         
@@ -302,7 +180,7 @@ export default function Home() {
         console.log(" Saved pi_user and login flags");
       } else {
         console.error(" Missing tokens in result:", result);
-        alert("No tokens from server");
+        // Friendly message is shown in the catch below
         throw new Error("No tokens received from server");
       }
 
@@ -330,11 +208,17 @@ export default function Home() {
       }
 
       // If not expired or is admin, proceed to dashboard
-      alert(" Welcome " + username + "!");
+      notify("Welcome, " + username + "!", "success");
       router.push("/dashboard");
     } catch (err: any) {
       console.error(" Pi login error at step [" + step + "]:", err);
-      alert("Login failed at [" + step + "]: " + (err?.message || JSON.stringify(err)));
+      notify(
+        step === "Pi.authenticate"
+          ? "Pi sign-in was cancelled or didn't finish. Please tap Login with Pi again."
+          : "We couldn't log you in this time. Please try again in a moment.",
+        "error",
+        { step, err }
+      );
     } finally {
       setIsLoading(false);
     }
@@ -342,19 +226,20 @@ export default function Home() {
 
   return (
     <div
-      className="min-h-screen w-full flex items-center justify-center relative overflow-hidden"
+      className="min-h-screen w-full flex flex-col items-center justify-end relative overflow-hidden"
       style={{
-        backgroundImage: "url('/landing-bg.jpg')",
+        backgroundColor: "#060a0e",
+        backgroundImage: "url('/yasa-bg.jpg')",
         backgroundSize: "cover",
-        backgroundPosition: "center",
+        backgroundPosition: "center 30%",
         backgroundRepeat: "no-repeat",
       }}
     >
-      {/* Dark overlay for better contrast */}
-      <div className="absolute inset-0 bg-black/30" />
-      
-      {/* Main Glass Card - Pill/Capsule Shape */}
-      <div className="relative z-10 mx-4">
+      {/* Fade the bottom of the artwork so the card stays readable */}
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/70" />
+
+      {/* Main Glass Card - Pill/Capsule Shape (sits low so the artwork stays visible) */}
+      <div className="relative z-10 mx-4 mb-10 md:mb-16">
         <div 
           className="flex flex-col items-center text-center px-8 py-10 md:px-12 md:py-14"
           style={{
@@ -380,7 +265,7 @@ export default function Home() {
             }}
           >
             <Image
-              src="/yasa-tasker-logo.png"
+              src="/yasa-logo-2.png"
               alt="YASA Logo"
               width={120}
               height={120}
@@ -525,4 +410,4 @@ export default function Home() {
       )}
     </div>
   );
-}
+}

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useUser } from "@/context/UserContext";
+import { notify } from "@/lib/toast";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -46,7 +47,7 @@ export default function LoginPage() {
       // Redirect to dashboard
       router.push("/dashboard");
     } catch (error: any) {
-      alert("Login failed: " + error.message);
+      notify("We couldn't log you in. Please try again.", "error", error);
     } finally {
       setLoading(false);
     }

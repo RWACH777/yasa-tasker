@@ -20,21 +20,12 @@ const UserContext = createContext<UserContextType>({
   logout: () => {},
 });
 
-// Function to ensure user exists in Supabase
-async function ensureUserExists(uid: string, username: string) {
-  try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .upsert([{ id: uid, username }]);
-
-    if (error) {
-      console.warn("⚠️ Supabase profile sync failed:", error.message);
-    } else {
-      console.log("✅ Supabase user synced:", data);
-    }
-  } catch (err) {
-    console.error("❌ Error ensuring user exists:", err);
-  }
+// Profiles are created and updated on the server by /api/login.
+// The old browser-side upsert here sent only { id, username } — the database
+// rejected it (400 on every page load), and if it had succeeded it could have
+// overwritten a real Pi username with the user's id. Intentionally a no-op now.
+async function ensureUserExists(_uid: string, _username: string) {
+  return;
 }
 
 export function UserProvider({ children }: { children: ReactNode }) {

@@ -195,3 +195,41 @@ export const deleteNotification = async (supabase: SupabaseClient, notificationI
 
   return !error;
 };
+
+/**
+ * Close the loop for applicants who were not picked: mark their applications
+ * as denied and tell them the task went to someone else.
+ */
+export const notifyUnselectedApplicants = async (
+  supabase: SupabaseClient,
+  taskId: string,
+  approvedApplicationId: string,
+  taskTitle: string
+) => {
+  const { data: others, error } = await supabase
+    .from("applications")
+    .select("id, applicant_id")
+    .eq("task_id", taskId)
+    .eq("status", "pending")
+    .neq("id", approvedApplicationId);
+
+  if (error || !others || others.length === 0) return 0;
+
+  await supabase
+    .from("applications")
+    .update({ status: "denied" })
+    .in("id", others.map((a) => a.id));
+
+  await supabase.from("notifications").insert(
+    others.map((a) => ({
+      user_id: a.applicant_id,
+      type: "application_denied",
+      related_task_id: taskId,
+      related_application_id: a.id,
+      message: `"${taskTitle}" was given to another freelancer. Thanks for applying — keep an eye out for new tasks!`,
+      read: false,
+    }))
+  );
+
+  return others.length;
+};

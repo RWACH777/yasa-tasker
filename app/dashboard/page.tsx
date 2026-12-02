@@ -7,8 +7,15 @@ import { supabase } from "@/lib/supabaseClient";
 import Sidebar from "@/app/components/Sidebar";
 import ApplicationModal, { ApplicationFormData } from "@/app/components/ApplicationModal";
 import ApplicationReviewModal from "@/app/components/ApplicationReviewModal";
-import { sendApprovalNotification, sendDenialNotification, sendApplicationNotification } from "@/app/utils/notificationHelpers";
-import { injectMockPiSDK } from "@/lib/piMock";
+import { sendApprovalNotification, sendDenialNotification, sendApplicationNotification, notifyUnselectedApplicants } from "@/app/utils/notificationHelpers";
+import { piAuthenticate } from "@/lib/piClient";
+import { membershipIsExpired } from "@/lib/membership";
+import { COUNTS_CHANGED_EVENT } from "@/lib/markRead";
+import {
+  MessageCircle, Bell, Menu as MenuIcon, Star, CheckCircle2, ChevronRight,
+  CalendarDays, Sparkles, UserRound, MapPin, Globe, Lock,
+} from "lucide-react";
+import { notify } from "@/lib/toast";
 
 interface Task {
   id: string;
@@ -53,18 +60,6 @@ interface Profile {
   total_ratings?: number;
 }
 
-const membershipIsExpired = (membership: any) => {
-  if (!membership) return true;
-  if (membership.status === "expired") return true;
-  if (membership.status === "pending_review") return true;
-
-  const now = Date.now();
-  const baseDate = membership.last_paid_at || membership.started_at || membership.created_at;
-  if (!baseDate) return true;
-
-  const daysSinceBase = Math.floor((now - new Date(baseDate).getTime()) / (1000 * 60 * 60 * 24));
-  return daysSinceBase >= 30;
-};
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -243,13 +238,28 @@ export default function DashboardPage() {
 
   // Load message count — total unread messages received by this user
   const loadMessageCount = async (userId: string) => {
-    const { data: received } = await supabase
-      .from("messages")
-      .select("id")
-      .eq("receiver_id", userId)
-      .eq("read", false);
-    
-    setMessageCount(received?.length || 0);
+    const [{ data: received }, { data: cleared }] = await Promise.all([
+      supabase
+        .from("messages")
+        .select("id, sender_id, created_at")
+        .eq("receiver_id", userId)
+        .eq("read", false),
+      supabase
+        .from("cleared_conversations")
+        .select("other_user_id, cleared_at")
+        .eq("user_id", userId),
+    ]);
+
+    // Don't count messages in conversations the user deleted (they can't open
+    // them, so the badge would never clear) — unless the message is newer than
+    // the deletion, in which case the conversation shows up again.
+    const clearedAt = new Map((cleared || []).map((c) => [c.other_user_id, new Date(c.cleared_at).getTime()]));
+    const visible = (received || []).filter((m) => {
+      const at = clearedAt.get(m.sender_id);
+      return at === undefined || new Date(m.created_at).getTime() > at;
+    });
+
+    setMessageCount(visible.length);
   };
 
   // 🔥 FIXED — prevents double login & ensures correct session flow + session persistence on refresh
@@ -284,7 +294,7 @@ export default function DashboardPage() {
           return;
         }
 
-        const authResult = await pi.authenticate(["username", "payments", "wallet_address"], (p) => p);
+        const authResult = await piAuthenticate();
         piUser = authResult.user;
       }
 
@@ -442,14 +452,28 @@ export default function DashboardPage() {
       .subscribe();
 
     // Refresh notification and message count every 10 seconds (optimized)
-    const interval = setInterval(() => {
+    const refreshCounts = () => {
       loadNotificationCount(user.id);
       loadMessageCount(user.id);
-    }, 10000);
+    };
+    const interval = setInterval(refreshCounts, 10000);
+
+    // Also refresh the moment the user comes back to the dashboard
+    // (Back button / Pi Browser restoring the page / switching apps),
+    // and whenever something was just marked as read.
+    const onVisible = () => { if (document.visibilityState === "visible") refreshCounts(); };
+    window.addEventListener("pageshow", refreshCounts);
+    window.addEventListener("focus", refreshCounts);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener(COUNTS_CHANGED_EVENT, refreshCounts);
 
     return () => {
       messageSubscription.unsubscribe();
       clearInterval(interval);
+      window.removeEventListener("pageshow", refreshCounts);
+      window.removeEventListener("focus", refreshCounts);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener(COUNTS_CHANGED_EVENT, refreshCounts);
     };
   }, [user?.id]);
 
@@ -772,7 +796,7 @@ export default function DashboardPage() {
     if (!reviewingSubmission || !reviewingTask || !revisionNote.trim()) return;
     const newCount = (reviewingSubmission.revision_count || 0) + 1;
     if (newCount > (reviewingSubmission.max_revisions || 3)) {
-      alert("Maximum revisions reached. You must Accept or Dispute.");
+      notify("You've used all revision requests. Please accept the work or open a dispute.", "info");
       return;
     }
     setSubmissionReviewLoading(true);
@@ -846,14 +870,11 @@ export default function DashboardPage() {
     setVerifyError(null);
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch("/api/payments/verify-txid", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          txid: txidInput.trim(),
-          taskId: completingTask.id,
-          expectedAmount: completingTask.budget,
-        }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ txid: txidInput.trim(), taskId: completingTask.id }),
       });
 
       const result = await res.json();
@@ -863,45 +884,7 @@ export default function DashboardPage() {
         setVerifyLoading(false);
         return;
       }
-
-      // Mark task as completed
-      await supabase
-        .from("tasks")
-        .update({
-          status: "completed",
-          payment_txid: txidInput.trim(),
-          payment_status: "completed",
-          payment_completed_at: new Date().toISOString(),
-        })
-        .eq("id", completingTask.id);
-
-      // Create transaction record
-      await supabase.from("transactions").insert({
-        task_id: completingTask.id,
-        sender_uid: user.id,
-        sender_username: user.username,
-        receiver_uid: completingFreelancer.id,
-        receiver_username: completingFreelancer.freelancer_username || completingFreelancer.username,
-        total_amount: completingTask.budget,
-        net_amount: completingTask.budget,
-        status: "success",
-        pi_txid: txidInput.trim(),
-        payment_memo: `Payment for task: ${completingTask.title}`,
-      });
-
-      // Create payment ledger entry
-      await supabase.from("payment_ledger").insert({
-        task_id: completingTask.id,
-        tasker_id: user.id,
-        freelancer_id: completingFreelancer.id,
-        amount_pi: completingTask.budget,
-        currency: "PI",
-        payment_status: "payment_sent",
-        transaction_reference: txidInput.trim(),
-        confirmed_by_tasker: true,
-        confirmed_by_freelancer: false,
-        notes: `Payment for task: ${completingTask.title}`,
-      });
+      // Task status, transaction and ledger are written server-side by the route.
 
       // Notify freelancer to confirm payment received
       await supabase.from("notifications").insert({
@@ -1066,11 +1049,35 @@ export default function DashboardPage() {
   }, [user?.id]);
 
   // Open application modal
-  const handleApplyToTask = (taskId: string) => {
+  const handleApplyToTask = async (taskId: string) => {
     if (!user?.id) {
       setMessage("⚠️ You must be logged in to apply.");
       return;
     }
+
+    // A freelancer needs a Pi wallet on file so the tasker can pay them.
+    // Most users already have one (saved automatically at Pi login).
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch("/api/profile/wallet", {
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+      });
+      if (res.ok) {
+        const wallet = await res.json();
+        setWalletData(wallet);
+        if (!wallet?.wallet_address) {
+          setMessage("💳 Add your Pi wallet address before applying, so you can be paid when the work is done. Opening your profile…");
+          loadProfileTasks();
+          loadUserRatings();
+          setShowWalletInput(true);
+          setShowProfileModal(true);
+          return;
+        }
+      }
+    } catch (_) {
+      // If the check itself fails, don't block the user from applying.
+    }
+
     setSelectedTaskId(taskId);
     setApplicationForm({ name: "", skills: "", experience: "", description: "" });
     setShowApplicationModal(true);
@@ -1230,6 +1237,8 @@ export default function DashboardPage() {
         applicationId,
         taskData.title
       );
+      // Everyone else who applied gets told the task is taken
+      await notifyUnselectedApplicants(supabase, taskId, applicationId, taskData.title);
     }
 
     // Send system message to chat
@@ -1426,19 +1435,25 @@ const handleUpdateFreelancerUsername = async () => {
       />
       
       {/* Navigation Bar */}
-      <div className="w-full max-w-3xl mb-4 flex justify-between items-center">
-        <button
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="relative glass-button px-4 py-2 text-sm"
-        >
-          ☰ Menu
-          {notificationCount > 0 && (
-            <span className="absolute -top-2 -right-2 glass-badge text-white text-xs font-bold w-6 h-6 flex items-center justify-center">
-              {notificationCount}
-            </span>
-          )}
-        </button>
-      </div>
+      <header className="w-full max-w-3xl mb-6 flex justify-between items-center">
+        <div className="flex items-center gap-3">
+          <img src="/yasa-logo-2.png" alt="" className="w-9 h-9 rounded-full border border-white/20 object-cover" />
+          <span className="text-[15px] font-medium tracking-wide text-white/90">YASA Tasker</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link href="/messages" className="icon-btn" aria-label={`Messages${messageCount ? `, ${messageCount} unread` : ""}`}>
+            <MessageCircle size={19} />
+            {messageCount > 0 && <span className="icon-badge">{messageCount > 99 ? "99+" : messageCount}</span>}
+          </Link>
+          <Link href="/notifications" className="icon-btn" aria-label={`Notifications${notificationCount ? `, ${notificationCount} unread` : ""}`}>
+            <Bell size={19} />
+            {notificationCount > 0 && <span className="icon-badge">{notificationCount > 99 ? "99+" : notificationCount}</span>}
+          </Link>
+          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="icon-btn" aria-label="Open menu">
+            <MenuIcon size={19} />
+          </button>
+        </div>
+      </header>
 
       {/* Local Testing Mode Banner */}
       {isLocalMode && (
@@ -1471,10 +1486,20 @@ const handleUpdateFreelancerUsername = async () => {
               className="w-20 h-20 glass-avatar object-cover flex-shrink-0"
             />
             <h2 className="text-xl font-semibold glass-text">{user.username}</h2>
-            <p className="text-sm glass-text-muted">
-              ⭐️ {user.rating || 0} • {user.completed_tasks || 0} Tasks Completed
-            </p>
-            <p className="text-xs glass-text-muted opacity-60">Click to view profile details</p>
+            <div className="flex items-center gap-3 text-sm text-white/70">
+              <span className="inline-flex items-center gap-1">
+                <Star size={14} className="text-white/80" />
+                {Number(user.average_rating || user.rating || 0).toFixed(1)}
+              </span>
+              <span className="w-px h-3.5 bg-white/20" />
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2 size={14} className="text-white/80" />
+                {user.completed_tasks || 0} completed
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 text-xs text-white/45 pt-1">
+              View profile <ChevronRight size={13} />
+            </span>
           </div>
         ) : (
           <p className="glass-text">⚠️ Please log in with Pi to view your profile.</p>
@@ -2322,7 +2347,7 @@ const handleUpdateFreelancerUsername = async () => {
       <div className="w-full max-w-3xl glass-panel p-6">
         <div className="mb-4 space-y-2">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold glass-text">Available Tasks</h2>
+            <h2 className="section-title">Available tasks</h2>
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
@@ -2341,8 +2366,8 @@ const handleUpdateFreelancerUsername = async () => {
               onChange={(e) => { setLocationFilter(e.target.value); setCountryFilter(""); }}
               className="glass-select px-3 py-1 text-sm flex-1 min-w-0"
             >
-              <option value="">🌍 All Locations</option>
-              <option value="remote">🌐 Remote Only</option>
+              <option value="">All locations</option>
+              <option value="remote">Remote only</option>
               {CONTINENTS.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
             {locationFilter && locationFilter !== "remote" && (
@@ -2374,31 +2399,35 @@ const handleUpdateFreelancerUsername = async () => {
                 key={task.id}
                 className={`glass-list-item p-4 flex flex-col sm:flex-row sm:justify-between sm:items-center${task.status === "completed" ? " opacity-50 grayscale" : ""}`}
               >
-                <div className="flex-1">
-                  <h3 className="font-semibold glass-text">{task.title}</h3>
-                  <p className="glass-text-muted text-sm mb-2">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-semibold glass-text leading-snug">{task.title}</h3>
+                    <span className="shrink-0 text-[15px] font-semibold text-white">{task.budget} π</span>
+                  </div>
+                  <p className="text-white/60 text-sm mt-1 mb-3 line-clamp-2">
                     {task.description}
                   </p>
-                  <div className="flex items-center gap-2 mt-1 flex-wrap">
-                    <span className="text-xs glass-text-muted">
-                      {task.category} • {task.budget} π • {new Date(task.deadline).toLocaleDateString()}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="tag capitalize">{task.category}</span>
+                    <span className="tag">
+                      <CalendarDays size={12} /> {new Date(task.deadline).toLocaleDateString()}
                     </span>
                     {task.ai_allowed ? (
-                      <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full">⚡ AI Allowed</span>
+                      <span className="tag"><Sparkles size={12} /> AI allowed</span>
                     ) : (
-                      <span className="text-xs bg-white/10 text-white/60 px-2 py-0.5 rounded-full">👤 Human Only</span>
+                      <span className="tag"><UserRound size={12} /> Human only</span>
                     )}
                     {task.is_remote === false ? (
-                      <span className="text-xs bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full">
-                        📍 {[task.location_city, task.location_country].filter(Boolean).join(", ") || task.location_continent}
+                      <span className="tag">
+                        <MapPin size={12} /> {[task.location_city, task.location_country].filter(Boolean).join(", ") || task.location_continent}
                       </span>
                     ) : (
-                      <span className="text-xs bg-green-500/20 text-green-300 px-2 py-0.5 rounded-full">🌐 Remote</span>
+                      <span className="tag"><Globe size={12} /> Remote</span>
+                    )}
+                    {task.status === "completed" && (
+                      <span className="tag text-white/50"><Lock size={12} /> Closed</span>
                     )}
                   </div>
-                  {task.status === "completed" && (
-                    <p className="text-xs text-white/40 mt-1.5">🔒 Closed Task</p>
-                  )}
                 </div>
 
                 <div className="flex gap-2 mt-3 sm:mt-0 flex-wrap sm:flex-nowrap">

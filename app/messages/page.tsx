@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
+import { notify } from "@/lib/toast";
+import { markConversationRead } from "@/lib/markRead";
 
 interface Message {
   id: string;
@@ -66,11 +68,12 @@ export default function MessagesPage() {
     // First, get list of cleared conversations for this user
     const { data: clearedConvs } = await supabase
       .from("cleared_conversations")
-      .select("other_user_id")
+      .select("other_user_id, cleared_at")
       .eq("user_id", user.id);
 
-    const clearedUserIds = new Set(clearedConvs?.map(c => c.other_user_id) || []);
-    setClearedCount(clearedUserIds.size);
+    const clearedAtMap = new Map<string, number>(
+      (clearedConvs || []).map((c) => [c.other_user_id, new Date(c.cleared_at).getTime()])
+    );
 
     const { data: sent } = await supabase
       .from("messages")
@@ -85,6 +88,20 @@ export default function MessagesPage() {
       .order("created_at", { ascending: false });
 
     const allMessages = [...((sent || []) as Message[]), ...((received || []) as Message[])];
+
+    // A deleted conversation stays hidden only until a newer message arrives in it.
+    const latestByUser = new Map<string, number>();
+    for (const m of allMessages) {
+      const other = m.sender_id === user.id ? m.receiver_id : m.sender_id;
+      const t = new Date((m as any).created_at).getTime();
+      if (t > (latestByUser.get(other) ?? 0)) latestByUser.set(other, t);
+    }
+    const clearedUserIds = new Set(
+      Array.from(clearedAtMap.entries())
+        .filter(([other, at]) => (latestByUser.get(other) ?? 0) <= at)
+        .map(([other]) => other)
+    );
+    setClearedCount(clearedUserIds.size);
     const otherUserIds = Array.from(
       new Set(allMessages.map((msg) => (msg.sender_id === user.id ? msg.receiver_id : msg.sender_id)))
     );
@@ -156,6 +173,8 @@ export default function MessagesPage() {
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    // Back button in Pi Browser can restore this page from memory without reloading it
+    window.addEventListener("pageshow", loadConversations);
 
     // Subscribe to message updates to refresh unread counts
     const subscription = supabase
@@ -207,6 +226,7 @@ export default function MessagesPage() {
       subscription.unsubscribe();
       clearInterval(pollInterval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pageshow", loadConversations);
     };
   }, [user?.id, showDeleted]);
 
@@ -245,16 +265,19 @@ export default function MessagesPage() {
 
       if (clearError) {
         console.error("Error clearing conversation:", clearError);
-        alert(`❌ Failed to delete conversation: ${clearError.message}`);
+        notify("We couldn't delete this conversation. Please try again.", "error", clearError);
         return;
       }
+
+      // A deleted conversation shouldn't keep an unread badge
+      await markConversationRead(otherUserId);
 
       // Reload conversations to reflect the change
       await loadConversations();
       console.log("✅ Conversation cleared for current user");
     } catch (err) {
       console.error("Exception deleting conversation:", err);
-      alert(`❌ Error deleting conversation: ${err}`);
+      notify("We couldn't delete this conversation. Please try again.", "error", err);
     }
   };
 
@@ -269,7 +292,7 @@ export default function MessagesPage() {
 
       if (deleteError) {
         console.error("Error restoring conversation:", deleteError);
-        alert(`❌ Failed to restore conversation: ${deleteError.message}`);
+        notify("We couldn't restore this conversation. Please try again.", "error", deleteError);
         return;
       }
 
@@ -278,7 +301,7 @@ export default function MessagesPage() {
       console.log("✅ Conversation restored");
     } catch (err) {
       console.error("Exception restoring conversation:", err);
-      alert(`❌ Error restoring conversation: ${err}`);
+      notify("We couldn't restore this conversation. Please try again.", "error", err);
     }
   };
 

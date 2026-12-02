@@ -1,6 +1,7 @@
 // app/api/login/route.ts
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { PiApiError, piMe } from "@/lib/piServer";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -21,7 +22,35 @@ function getAdminClient() {
 export async function POST(req: Request) {
   let step = "Parsing request";
   try {
-    const { username, pi_uid, avatar_url, wallet_address } = await req.json();
+    const body = await req.json();
+    const accessToken: string | undefined = body?.accessToken;
+    const avatar_url = body?.avatar_url ?? null;
+    const wallet_address = body?.wallet_address ?? null;
+
+    step = "Verifying Pi access token";
+    // Identity comes ONLY from Pi's /v2/me — never from the request body.
+    let username: string;
+    let pi_uid: string;
+    const allowMock = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_PI_MOCK === "true";
+    if (allowMock && !accessToken) {
+      username = body?.username || "LocalUser";
+      pi_uid = body?.pi_uid || "local_user_123";
+      console.warn("⚠️ LOGIN: mock identity (dev only)", { username, pi_uid });
+    } else {
+      if (!accessToken) {
+        return NextResponse.json({ error: "Missing Pi accessToken" }, { status: 400 });
+      }
+      try {
+        const me = await piMe(accessToken);
+        username = me.username;
+        pi_uid = me.uid;
+      } catch (e) {
+        if (e instanceof PiApiError) {
+          return NextResponse.json({ error: "Invalid Pi access token" }, { status: 401 });
+        }
+        throw e;
+      }
+    }
     console.log("🔵 LOGIN API:", { username, pi_uid, hasWallet: !!wallet_address });
 
     step = "Checking env vars";
@@ -36,13 +65,6 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Server configuration error", details: "Missing environment variables" },
         { status: 500 }
-      );
-    }
-
-    if (!pi_uid || !username) {
-      return NextResponse.json(
-        { error: "Missing Pi user data", step },
-        { status: 400 }
       );
     }
 
@@ -246,6 +268,9 @@ export async function POST(req: Request) {
       email,
     };
     if (wallet_address) {
+      if (!/^G[A-Z2-7]{55}$/.test(wallet_address)) {
+        return NextResponse.json({ error: "Invalid wallet_address format" }, { status: 400 });
+      }
       profilePayload.wallet_address = wallet_address;
     }
     const { error: profileErr } = await adminClient.from("profiles").upsert(profilePayload);
@@ -288,6 +313,7 @@ export async function POST(req: Request) {
       user: {
         id: authUser.id,
         username,
+        pi_uid,
         email,
       },
       access_token,

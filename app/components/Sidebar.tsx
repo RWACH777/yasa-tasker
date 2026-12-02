@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { MessageCircle, Bell, Wallet, BadgeCheck, LifeBuoy, LogOut, X, ChevronRight } from "lucide-react";
+import { MEMBERSHIP_ENABLED } from "@/lib/membership";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -12,107 +14,84 @@ interface SidebarProps {
   onLogout?: () => void;
 }
 
-export default function Sidebar({ isOpen, onClose, onNotificationsClick, notificationCount = 0, messageCount = 0, transactionCount = 0, onLogout }: SidebarProps) {
+function NavItem({
+  href,
+  icon,
+  label,
+  count = 0,
+  onClick,
+  external = false,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+  count?: number;
+  onClick?: () => void;
+  external?: boolean;
+}) {
+  const inner = (
+    <>
+      <span className="nav-item-icon">{icon}</span>
+      <span className="flex-1 text-[15px]">{label}</span>
+      {count > 0 && <span className="count-pill">{count > 99 ? "99+" : count}</span>}
+      <ChevronRight size={16} className="text-white/30" />
+    </>
+  );
+  return external ? (
+    <a href={href} onClick={onClick} className="nav-item">{inner}</a>
+  ) : (
+    <Link href={href as any} onClick={onClick} className="nav-item">{inner}</Link>
+  );
+}
+
+export default function Sidebar({ isOpen, onClose, notificationCount = 0, messageCount = 0, transactionCount = 0, onLogout }: SidebarProps) {
   return (
-    <div
-      className={`fixed left-0 top-0 h-screen glass-nav transition-all duration-300 z-40 ${
-        isOpen ? "w-80" : "w-0"
-      } overflow-hidden`}
-    >
-      <div className="p-4 space-y-2 h-full flex flex-col">
-        <button
-          onClick={onClose}
-          className="glass-close ml-auto mb-2"
-        >
-          ✕
-        </button>
+    <>
+      {/* Dim the page behind the menu; tap to close */}
+      {isOpen && <div className="fixed inset-0 z-30 bg-black/40" onClick={onClose} />}
 
-        <div className="glass-panel p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <h3 className="text-lg font-semibold glass-text">Messages</h3>
-            {messageCount > 0 && (
-              <span className="glass-badge text-white text-xs font-bold w-6 h-6 flex items-center justify-center">
-                {messageCount}
-              </span>
-            )}
-          </div>
-          <a
-            href="/messages"
-            onClick={onClose}
-            className="glass-button glass-button-primary w-full px-4 py-2 text-sm block text-center"
-          >
-            View All Messages
-          </a>
-        </div>
-
-        <div className="glass-panel p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <h3 className="text-lg font-semibold glass-text">Payments</h3>
-            {transactionCount > 0 && (
-              <span className="glass-badge text-white text-xs font-bold w-6 h-6 flex items-center justify-center">
-                {transactionCount}
-              </span>
-            )}
-          </div>
-          <Link
-            href="/payments"
-            onClick={onClose}
-            className="glass-button w-full px-4 py-2 text-sm block text-center"
-          >
-            View Transactions
-          </Link>
-        </div>
-
-        <div className="glass-panel p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <h3 className="text-lg font-semibold glass-text">Notifications</h3>
-            {notificationCount > 0 && (
-              <span className="glass-badge text-white text-xs font-bold w-6 h-6 flex items-center justify-center">
-                {notificationCount}
-              </span>
-            )}
-          </div>
-          <Link
-            href="/notifications"
-            onClick={onClose}
-            className="glass-button w-full px-4 py-2 text-sm block text-center"
-          >
-            View All Notifications
-          </Link>
-        </div>
-
-        <div className="glass-panel p-4">
-          <h3 className="text-lg font-semibold glass-text mb-3">Membership</h3>
-          <Link
-            href="/membership"
-            onClick={onClose}
-            className="glass-button w-full px-4 py-2 text-sm block text-center"
-          >
-            View Membership
-          </Link>
-        </div>
-
-        <div className="glass-panel p-4">
-          <h3 className="text-lg font-semibold glass-text mb-3">Support</h3>
-          <a
-            href="mailto:YasaTasker@gmail.com"
-            className="glass-button w-full px-4 py-2 text-sm block text-center"
-          >
-            Contact Support
-          </a>
-        </div>
-
-        <div className="mt-auto pt-4 border-t border-white/10">
-          {onLogout && (
-            <button
-              onClick={() => { onClose(); onLogout(); }}
-              className="w-full px-4 py-2 text-sm rounded-lg text-red-400 border border-red-500/30 hover:bg-red-500/10 transition text-center"
-            >
-              🚪 Log Out
+      <aside
+        className={`fixed left-0 top-0 h-screen glass-nav transition-all duration-300 z-40 ${
+          isOpen ? "w-80" : "w-0"
+        } overflow-hidden`}
+        aria-hidden={!isOpen}
+      >
+        <div className="w-80 p-5 h-full flex flex-col">
+          <div className="flex items-center justify-between mb-6">
+            <span className="text-xs uppercase tracking-[0.2em] text-white/50">Menu</span>
+            <button onClick={onClose} className="icon-btn" aria-label="Close menu">
+              <X size={18} />
             </button>
-          )}
+          </div>
+
+          <nav className="flex flex-col gap-1">
+            <NavItem href="/messages" icon={<MessageCircle size={18} />} label="Messages" count={messageCount} onClick={onClose} />
+            <NavItem href="/notifications" icon={<Bell size={18} />} label="Notifications" count={notificationCount} onClick={onClose} />
+            <NavItem href="/payments" icon={<Wallet size={18} />} label="Payments" count={transactionCount} onClick={onClose} />
+            {MEMBERSHIP_ENABLED && (
+              <NavItem href="/membership" icon={<BadgeCheck size={18} />} label="Membership" onClick={onClose} />
+            )}
+          </nav>
+
+          <div className="my-5 h-px bg-white/10" />
+
+          <nav className="flex flex-col gap-1">
+            <NavItem href="mailto:YasaTasker@gmail.com" icon={<LifeBuoy size={18} />} label="Contact support" external />
+          </nav>
+
+          <div className="mt-auto pt-4">
+            {onLogout && (
+              <button
+                onClick={() => { onClose(); onLogout(); }}
+                className="nav-item w-full text-red-300 hover:text-red-200"
+              >
+                <span className="nav-item-icon"><LogOut size={18} /></span>
+                <span className="flex-1 text-left text-[15px]">Log out</span>
+              </button>
+            )}
+          </div>
         </div>
-      </div>
-    </div>
+      </aside>
+    </>
   );
 }

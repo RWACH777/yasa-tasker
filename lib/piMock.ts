@@ -25,11 +25,11 @@ const generateMockPaymentId = () => {
 };
 
 // Check if we're in local mode
-const isLocalhost = () => {
-  if (typeof window === 'undefined') return false;
-  return window.location.hostname === 'localhost' || 
-         window.location.hostname === '127.0.0.1';
-};
+// Mock is ONLY active when explicitly enabled and never in production.
+const isLocalhost = () =>
+  typeof window !== 'undefined' &&
+  process.env.NODE_ENV !== 'production' &&
+  process.env.NEXT_PUBLIC_PI_MOCK === 'true';
 
 // Mock Pi SDK
 export const mockPiSDK = {
@@ -45,7 +45,7 @@ export const mockPiSDK = {
     
     // Return mock user data for local testing
     return {
-      accessToken: 'mock-access-token-' + Date.now(),
+      accessToken: undefined, // server treats missing token as mock identity (dev only)
       user: {
         uid: 'local-test-user-' + Date.now(),
         username: 'localtestuser',
@@ -92,12 +92,7 @@ export const mockPiSDK = {
   },
 
   // Helper to check if we're in mock mode
-  isMockMode: () => {
-    if (typeof window === 'undefined') return false;
-    return window.location.hostname === 'localhost' || 
-           window.location.hostname === '127.0.0.1' ||
-           process.env.NEXT_PUBLIC_PI_MOCK === 'true';
-  }
+  isMockMode: () => isLocalhost()
 };
 
 // Track if we've already injected

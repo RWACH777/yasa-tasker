@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { piPay } from "@/lib/piClient";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 
@@ -102,20 +103,9 @@ export default function PaymentsPage() {
     }
   }, [user, receivedPayments, sentPayments]);
 
-  // Initialize Pi SDK and check user
+  // Check user
   useEffect(() => {
     const init = async () => {
-      // Initialize Pi SDK (just for init, auth happens on landing page)
-      const Pi = (window as any).Pi;
-      if (Pi) {
-        try {
-          Pi.init({ version: "2.0", sandbox: false });
-          console.log("✅ Pi SDK initialized in payments page");
-        } catch (err) {
-          console.error("❌ Pi SDK init failed:", err);
-        }
-      }
-
       // Check user
       const stored = localStorage.getItem("pi_user");
       if (stored) {
@@ -192,14 +182,15 @@ export default function PaymentsPage() {
     }
   };
 
-  // Handle Pi payment submission
+  // Pay for a task with Pi (U2A). Amount is validated server-side against the
+  // task budget; the 5% platform fee is accounted in the payout ledger, not here.
   const handleSendPi = async () => {
-    if (!sendAmount || parseFloat(sendAmount) <= 0) {
-      setSendError("Please enter a valid amount");
+    if (!taskId) {
+      setSendError("Payments must be attached to a task. Open the task and pay from there.");
       return;
     }
-    if (!recipientUsername && !recipientUid) {
-      setSendError("Please enter recipient username");
+    if (!sendAmount || parseFloat(sendAmount) <= 0) {
+      setSendError("Please enter a valid amount");
       return;
     }
 
@@ -208,93 +199,20 @@ export default function PaymentsPage() {
     setSendSuccess("");
 
     try {
-      const Pi = (window as any).Pi;
-      if (!Pi) {
-        setSendError("Pi Network not available. Please open in Pi Browser.");
-        setIsSending(false);
-        return;
-      }
-
-      const totalAmount = parseFloat(sendAmount); // Total user pays
-      const platformFee = totalAmount * 0.05; // 5% platform fee taken from total
-      const taskAmount = totalAmount - platformFee; // What freelancer receives
-
-      // Create payment data
-      const paymentData = {
+      const totalAmount = parseFloat(sendAmount);
+      const { txid } = await piPay({
         amount: totalAmount,
         memo: sendMemo || `Payment to ${recipientUsername}`,
-        metadata: {
-          task_id: taskId,
-          recipient_uid: recipientUid,
-          recipient_username: recipientUsername,
-          total_amount: totalAmount,
-          platform_fee: platformFee,
-          task_amount: taskAmount,
-        },
-      };
-
-      // Initiate Pi payment
-      const payment = await Pi.createPayment(paymentData, {
-        onReadyForServerApproval: async (paymentId: string) => {
-          console.log("Payment ready for approval:", paymentId);
-          // Save pending transaction
-          await supabase.from("transactions").insert({
-            task_id: taskId,
-            sender_uid: user.id,
-            sender_username: user.username,
-            receiver_uid: recipientUid,
-            receiver_username: recipientUsername,
-            task_amount: taskAmount,
-            platform_fee_amount: platformFee,
-            total_amount: totalAmount,
-            status: "pending",
-            pi_txid: paymentId,
-          });
-        },
-        onReadyForServerCompletion: async (paymentId: string, txid: string) => {
-          console.log("Payment completed:", paymentId, txid);
-          
-          // Update transaction as completed
-          await supabase
-            .from("transactions")
-            .update({ status: "completed", completed_at: new Date().toISOString() })
-            .eq("pi_txid", paymentId);
-          
-          // Update task status to completed
-          if (taskId) {
-            await supabase
-              .from("tasks")
-              .update({ status: "completed", updated_at: new Date().toISOString() })
-              .eq("id", taskId);
-            console.log("✅ Task marked as completed:", taskId);
-          }
-          
-          setSendSuccess(`Successfully paid ${totalAmount} π (Freelancer: ${taskAmount} π, Fee: ${platformFee} π)`);
-          loadTransactions(user.id);
-          
-          // If from task completion, redirect to rating for tasker to rate freelancer
-          if (taskId) {
-            setTimeout(() => {
-              window.location.href = `/rate?task=${taskId}&user=${recipientUid}&role=tasker`;
-            }, 2000);
-          }
-        },
-        onCancel: (paymentId: string) => {
-          console.log("Payment cancelled:", paymentId);
-          setSendError("Payment was cancelled");
-          setIsSending(false);
-        },
-        onError: (error: any, paymentId?: string) => {
-          console.error("Payment error:", error);
-          setSendError("Payment failed: " + (error?.message || "Unknown error"));
-          setIsSending(false);
-        },
+        metadata: { task_id: taskId, recipient: recipientUsername, recipient_uid: recipientUid },
       });
-
-      console.log("Payment created:", payment);
+      setSendSuccess(`Paid ${totalAmount} π (txid ${txid.slice(0, 8)}…)`);
+      loadTransactions(user.id);
+      setTimeout(() => {
+        window.location.href = `/rate?task=${taskId}&user=${recipientUid}&role=tasker`;
+      }, 2000);
     } catch (err: any) {
       console.error("Send Pi error:", err);
-      setSendError("Failed to send: " + (err?.message || "Unknown error"));
+      setSendError(err?.cancelled ? "Payment was cancelled" : "Failed to send: " + (err?.message || "Unknown error"));
     } finally {
       setIsSending(false);
     }
@@ -391,15 +309,15 @@ export default function PaymentsPage() {
               width: "380px",
               height: "220px",
               background: "linear-gradient(145deg, #0a0a0a 0%, #1a1a1a 50%, #0d0d0d 100%)",
-              boxShadow: "0 15px 40px rgba(0,0,0,0.8), 0 0 30px rgba(255,215,0,0.1)",
-              border: "1px solid rgba(255,215,0,0.4)",
+              boxShadow: "0 15px 40px rgba(0,0,0,0.8), 0 0 30px rgba(229,231,235,0.1)",
+              border: "1px solid rgba(229,231,235,0.4)",
             }}
           >
             {/* Card Pattern Overlay */}
             <div 
               className="absolute inset-0 opacity-5"
               style={{
-                backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23FFD700' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+                backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23E5E7EB' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
               }}
             />
             
@@ -416,12 +334,12 @@ export default function PaymentsPage() {
                 style={{ 
                   width: "70px",
                   height: "70px",
-                  background: "linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #FFD700 100%)",
+                  background: "linear-gradient(135deg, #E5E7EB 0%, #9CA3AF 50%, #E5E7EB 100%)",
                   color: "#000000",
-                  boxShadow: "0 0 25px rgba(255,215,0,0.6), inset 0 0 15px rgba(255,255,255,0.3)",
+                  boxShadow: "0 0 25px rgba(229,231,235,0.6), inset 0 0 15px rgba(255,255,255,0.3)",
                   fontSize: "2.5rem",
                   fontWeight: "bold",
-                  border: "3px solid rgba(255,215,0,0.5)"
+                  border: "3px solid rgba(229,231,235,0.5)"
                 }}
               >
                 π
@@ -433,8 +351,8 @@ export default function PaymentsPage() {
               <p 
                 className="text-lg font-mono tracking-[0.25em]"
                 style={{ 
-                  color: "#FFD700",
-                  textShadow: "0 0 10px rgba(255,215,0,0.5)",
+                  color: "#E5E7EB",
+                  textShadow: "0 0 10px rgba(229,231,235,0.5)",
                   fontFamily: "'Courier New', monospace"
                 }}
               >
@@ -452,7 +370,7 @@ export default function PaymentsPage() {
               </div>
               <div className="text-right">
                 <p className="text-white/40 text-[10px] mb-0.5 tracking-wider">BALANCE</p>
-                <p className="text-xl font-bold" style={{ color: "#FFD700", textShadow: "0 0 8px rgba(255,215,0,0.3)" }}>
+                <p className="text-xl font-bold" style={{ color: "#E5E7EB", textShadow: "0 0 8px rgba(229,231,235,0.3)" }}>
                   {piBalance !== null ? piBalance.toFixed(2) : "--.--"} π
                 </p>
               </div>
@@ -462,14 +380,14 @@ export default function PaymentsPage() {
             <div 
               className="absolute top-0 left-0 right-0 h-0.5"
               style={{ 
-                background: "linear-gradient(90deg, transparent 0%, #FFD700 20%, #FFD700 80%, transparent 100%)",
+                background: "linear-gradient(90deg, transparent 0%, #E5E7EB 20%, #E5E7EB 80%, transparent 100%)",
                 opacity: 0.8
               }}
             />
             <div 
               className="absolute bottom-0 left-0 right-0 h-0.5"
               style={{ 
-                background: "linear-gradient(90deg, transparent 0%, #FFD700 20%, #FFD700 80%, transparent 100%)",
+                background: "linear-gradient(90deg, transparent 0%, #E5E7EB 20%, #E5E7EB 80%, transparent 100%)",
                 opacity: 0.8
               }}
             />
@@ -550,13 +468,9 @@ export default function PaymentsPage() {
                       <span className="glass-text-muted">You Pay:</span>
                       <span className="text-white">{parseFloat(sendAmount).toFixed(2)} π</span>
                     </div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="glass-text-muted">Platform Fee (5%):</span>
-                      <span className="text-yellow-400">-{(parseFloat(sendAmount) * 0.05).toFixed(2)} π</span>
-                    </div>
                     <div className="border-t border-white/10 mt-2 pt-2 flex justify-between font-bold">
                       <span className="glass-text">Freelancer Receives:</span>
-                      <span className="text-green-400">{(parseFloat(sendAmount) * 0.95).toFixed(2)} π</span>
+                      <span className="text-green-400">{parseFloat(sendAmount).toFixed(2)} π</span>
                     </div>
                   </div>
                 )}
@@ -579,9 +493,9 @@ export default function PaymentsPage() {
                 disabled={isSending || !sendAmount || parseFloat(sendAmount) <= 0}
                 className="w-full py-4 rounded-xl font-bold text-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{
-                  background: "linear-gradient(135deg, #FFD700 0%, #FFA500 100%)",
+                  background: "linear-gradient(135deg, #E5E7EB 0%, #9CA3AF 100%)",
                   color: "#1a1a2e",
-                  boxShadow: "0 4px 20px rgba(255,215,0,0.3)"
+                  boxShadow: "0 4px 20px rgba(229,231,235,0.3)"
                 }}
               >
                 {isSending ? "Processing..." : taskId ? "Pay & Complete Task" : "Send Pi"}
@@ -602,7 +516,7 @@ export default function PaymentsPage() {
               </div>
               <div className="glass-card p-4">
                 <p className="glass-text-accent text-xs mb-1">Total Received</p>
-                <p className="text-xl font-bold" style={{ color: "#FFD700" }}>{totalReceived.toFixed(2)} π</p>
+                <p className="text-xl font-bold" style={{ color: "#E5E7EB" }}>{totalReceived.toFixed(2)} π</p>
                 <p className="text-xs glass-text-muted">{receivedPayments.length} payments</p>
               </div>
             </div>

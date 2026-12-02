@@ -518,11 +518,12 @@ body {
   background: rgba(255, 255, 255, 0.3);
 }
 
-/* Main App Background - Uses interface.jpg for dashboard and main pages */
+/* Main App Background - Uses dashboard-bg.jpg for dashboard and main pages */
 .app-background {
   transition: opacity 0.2s ease;
   min-height: 100vh;
-  background-image: url('/interface.jpg');
+  background-color: #050505;
+  background-image: url('/dashboard-bg.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -584,4 +585,89 @@ input[type="date"],
 textarea {
   -webkit-text-fill-color: white !important;
   caret-color: white !important;
+}
+/* ───────── UI refresh: icon buttons, nav list, tags ───────── */
+.icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+.icon-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  color: #fff;
+  background: #e5484d;
+  box-shadow: 0 0 0 2px rgba(10, 10, 10, 0.9);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.88);
+}
+.nav-item:hover { background: rgba(255, 255, 255, 0.07); }
+.nav-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.count-pill {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  color: #fff;
+  background: #e5484d;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  white-space: nowrap;
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
 }

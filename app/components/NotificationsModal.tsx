@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { markNotificationsRead } from "@/lib/markRead";
 
 interface Application {
   id: string;
@@ -203,10 +204,7 @@ export default function NotificationsModal({
   };
 
   const markAsRead = async (notificationId: string) => {
-    await supabase
-      .from("notifications")
-      .update({ read: true })
-      .eq("id", notificationId);
+    await markNotificationsRead(notificationId);
     
     setNotifications((prev) =>
       prev.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
