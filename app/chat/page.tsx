@@ -1219,7 +1219,7 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="app-background h-screen w-full text-white flex flex-col overflow-hidden">
+    <div className="app-background chat-screen w-full text-white flex flex-col overflow-hidden">
       {/* Error Banner */}
       {error && (
         <div className="glass-button-danger border-b border-red-500/50 p-3 text-sm">
@@ -1590,7 +1590,7 @@ export default function ChatPage() {
       )}
 
       {/* Input Area - FIXED */}
-      <div className="sticky bottom-0 z-10 glass-nav border-t border-white/20 p-3 w-full">
+      <div className="chat-input-bar shrink-0 z-10 glass-nav border-t border-white/20 px-3 pt-3 w-full">
         {/* Reply Context */}
         {replyingTo && (
           <div className="mb-2 glass-message-sent border-l-4 border-blue-400 rounded p-2 flex justify-between items-center">

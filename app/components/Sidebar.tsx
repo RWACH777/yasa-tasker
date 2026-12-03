@@ -51,7 +51,7 @@ export default function Sidebar({ isOpen, onClose, notificationCount = 0, messag
       {isOpen && <div className="fixed inset-0 z-30 bg-black/40" onClick={onClose} />}
 
       <aside
-        className={`fixed left-0 top-0 h-screen glass-nav transition-all duration-300 z-40 ${
+        className={`fixed left-0 top-0 chat-screen glass-nav transition-all duration-300 z-40 ${
           isOpen ? "w-80" : "w-0"
         } overflow-hidden`}
         aria-hidden={!isOpen}

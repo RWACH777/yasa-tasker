@@ -20,6 +20,21 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(timer);
   }, []);
 
+  // Track the real visible height (phones: excludes browser bars and system navigation)
+  useEffect(() => {
+    const setHeight = () => {
+      const h = window.visualViewport?.height ?? window.innerHeight;
+      document.documentElement.style.setProperty("--app-height", `${Math.round(h)}px`);
+    };
+    setHeight();
+    window.addEventListener("resize", setHeight);
+    window.visualViewport?.addEventListener("resize", setHeight);
+    return () => {
+      window.removeEventListener("resize", setHeight);
+      window.visualViewport?.removeEventListener("resize", setHeight);
+    };
+  }, []);
+
   // ✅ Only redirect if trying to access protected pages (like /dashboard)
 useEffect(() => {
   const protectedPaths = ["/dashboard"];

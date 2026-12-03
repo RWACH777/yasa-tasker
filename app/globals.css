@@ -721,3 +721,16 @@ textarea {
 .chat-action-primary { background: rgba(255, 255, 255, 0.92); color: #0b0b0b; border-color: transparent; }
 .chat-action-primary:hover { background: #fff; }
 .chat-action-danger { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
+
+/* Full-height screens that fit the visible area on phones
+   (100vh on mobile can extend behind the browser bar / system navigation) */
+.chat-screen {
+  height: 100vh;
+  height: 100dvh;
+  height: var(--app-height, 100dvh);
+}
+
+/* Chat message bar: keep clear of the phone's navigation / home bar */
+.chat-input-bar {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
