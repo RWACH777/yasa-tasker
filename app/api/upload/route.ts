@@ -2,6 +2,11 @@
 import { NextResponse } from "next/server";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getAuthenticatedUser } from "@/lib/apiAuth";
+import { randomUUID } from "crypto";
+
+// Types a browser could run as a web page or script. These are stored as
+// plain downloads so an uploaded file can never execute in someone's browser.
+const ACTIVE_CONTENT = /(html|xhtml|svg|xml|javascript|ecmascript|x-sh|x-msdownload|wasm)/i;
 
 // Cloudflare R2 is S3-compatible
 const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID;
@@ -41,7 +46,7 @@ export async function POST(req: Request) {
     if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY) {
       console.error("Missing R2 environment variables");
       return NextResponse.json(
-        { error: "Server configuration error", details: "Missing R2 credentials" },
+        { error: "Server configuration error" },
         { status: 500 }
       );
     }
@@ -70,8 +75,11 @@ export async function POST(req: Request) {
 
     // Generate unique filename
     const timestamp = Date.now();
-    const safeFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const fileName = `${userId}/${chatId}/${timestamp}_${safeFileName}`;
+    const safeFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_").slice(-100);
+    // Random part makes file links unguessable
+    const fileName = `${userId}/${chatId}/${timestamp}_${randomUUID()}_${safeFileName}`;
+    const declaredType = file.type || "application/octet-stream";
+    const isActive = ACTIVE_CONTENT.test(declaredType) || /.(html?|xhtml|svg|xml|js|mjs)$/i.test(safeFileName);
 
     // Convert file to buffer
     const bytes = await file.arrayBuffer();
@@ -83,7 +91,8 @@ export async function POST(req: Request) {
       Bucket: R2_BUCKET_NAME,
       Key: fileName,
       Body: buffer,
-      ContentType: file.type || "application/octet-stream",
+      ContentType: isActive ? "application/octet-stream" : declaredType,
+      ...(isActive ? { ContentDisposition: `attachment; filename="${safeFileName}"` } : {}),
       // Make object publicly readable
       ACL: "public-read",
     });
@@ -106,7 +115,7 @@ export async function POST(req: Request) {
   } catch (error: any) {
     console.error("Upload error:", error);
     return NextResponse.json(
-      { error: "Upload failed", details: error.message },
+      { error: "Upload failed" },
       { status: 500 }
     );
   }

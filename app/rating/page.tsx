@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { PROFILE_COLUMNS } from "@/lib/profileColumns";
 import Link from "next/link";
 import BackButton from "@/app/components/BackButton";
 
@@ -69,7 +70,7 @@ export default function RatingPage() {
     if (session?.user) {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("*")
+        .select(PROFILE_COLUMNS)
         .eq("id", session.user.id)
         .single();
 

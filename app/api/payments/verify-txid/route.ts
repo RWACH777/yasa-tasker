@@ -51,18 +51,23 @@ export async function POST(req: Request) {
 
     const { txid, taskId } = await req.json();
 
-    if (!txid || typeof txid !== "string" || !taskId) {
+    if (!txid || typeof txid !== "string" || !taskId || typeof taskId !== "string") {
       return NextResponse.json(
         { error: "Missing transaction ID or task ID." },
         { status: 400 }
       );
     }
 
+    // A Pi transaction id is a 64-character hex hash.
+    if (!/^[a-fA-F0-9]{64}$/.test(txid.trim())) {
+      return NextResponse.json({ error: "That doesn't look like a valid transaction ID. Please copy it again from your wallet." }, { status: 400 });
+    }
+
     // Recipient + amount come from the task, never from the client.
     const admin = getAdminClient();
     const { data: task } = await admin
       .from("tasks")
-      .select("id, poster_id, budget, payment_txid, status")
+      .select("id, poster_id, budget, payment_txid, status, created_at")
       .eq("id", taskId)
       .single();
     if (!task) return NextResponse.json({ error: "Task not found" }, { status: 404 });
@@ -106,6 +111,14 @@ export async function POST(req: Request) {
     if (!txData.successful) {
       return NextResponse.json(
         { error: "This transaction was not successful on the Pi blockchain." },
+        { status: 400 }
+      );
+    }
+
+    // A payment made before this task existed can't be for this task.
+    if (task.created_at && txData.created_at && new Date(txData.created_at) < new Date(task.created_at)) {
+      return NextResponse.json(
+        { error: "This transaction was made before the task was created, so it can't be used as payment for it." },
         { status: 400 }
       );
     }
@@ -191,7 +204,7 @@ export async function POST(req: Request) {
     });
   } catch (err: any) {
     return NextResponse.json(
-      { error: "Verification error: " + (err.message || "Unknown error") },
+      { error: "We couldn't verify this payment right now. Please try again." },
       { status: 500 }
     );
   }

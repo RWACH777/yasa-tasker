@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { PROFILE_COLUMNS } from "@/lib/profileColumns";
 import Link from "next/link";
 import { notify } from "@/lib/toast";
 import { markConversationRead } from "@/lib/markRead";
@@ -52,7 +53,7 @@ export default function MessagesPage() {
       if (data.session?.user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("*")
+          .select(PROFILE_COLUMNS)
           .eq("id", data.session.user.id)
           .single();
         setUser(profile);

@@ -63,7 +63,7 @@ export async function POST(req: Request) {
         hasAnonKey: !!anonKey,
       });
       return NextResponse.json(
-        { error: "Server configuration error", details: "Missing environment variables" },
+        { error: "Server configuration error" },
         { status: 500 }
       );
     }
@@ -322,7 +322,7 @@ export async function POST(req: Request) {
   } catch (error: any) {
     console.error("❌ Login error at step [" + step + "]:", error);
     return NextResponse.json(
-      { error: "Login failed at [" + step + "]", details: error?.message || String(error) },
+      { error: "Login failed. Please try again." },
       { status: 500 }
     );
   }

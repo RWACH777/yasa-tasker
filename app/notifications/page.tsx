@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { PROFILE_COLUMNS } from "@/lib/profileColumns";
 import Sidebar from "@/app/components/Sidebar";
 import { markNotificationsRead } from "@/lib/markRead";
 import BackButton from "@/app/components/BackButton";
@@ -44,14 +45,14 @@ export default function NotificationsPage() {
       // Check if user is logged in
       const { data } = await supabase.auth.getSession();
       if (!data.session?.user) {
-        router.push("/login");
+        router.push("/");
         return;
       }
 
       // Load user profile
       const { data: profile } = await supabase
         .from("profiles")
-        .select("*")
+        .select(PROFILE_COLUMNS)
         .eq("id", data.session.user.id)
         .single();
 

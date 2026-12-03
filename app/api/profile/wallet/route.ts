@@ -53,7 +53,7 @@ export async function GET(req: Request) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Could not load wallet" }, { status: 500 });
   }
 
   // Prefer manually entered address; fall back to Pi-SDK address
@@ -83,13 +83,13 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await req.json();
+  const body = await req.json().catch(() => ({}));
   const { wallet_address, acknowledged } = body as {
     wallet_address: string;
     acknowledged?: boolean;
   };
 
-  if (!wallet_address || !wallet_address.trim()) {
+  if (typeof wallet_address !== "string" || !wallet_address.trim()) {
     return NextResponse.json({ error: "Wallet address is required" }, { status: 400 });
   }
 
@@ -115,7 +115,7 @@ export async function PUT(req: Request) {
     .eq("id", user.id);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Could not save wallet" }, { status: 500 });
   }
 
   return NextResponse.json({ success: true });

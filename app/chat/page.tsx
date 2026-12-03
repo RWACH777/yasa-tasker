@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { PROFILE_COLUMNS } from "@/lib/profileColumns";
 import { piPay } from "@/lib/piClient";
 import Link from "next/link";
 import { setUserOnline, setUserOffline, getUserOnlineStatus } from "@/app/utils/presenceHelpers";
@@ -86,7 +87,7 @@ export default function ChatPage() {
       if (data.session?.user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("*")
+          .select(PROFILE_COLUMNS)
           .eq("id", data.session.user.id)
           .single();
         setUser(profile);

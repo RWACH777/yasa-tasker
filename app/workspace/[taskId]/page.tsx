@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { PROFILE_COLUMNS } from "@/lib/profileColumns";
 import Link from "next/link";
 import { notify } from "@/lib/toast";
 import { AI_ENABLED, AI_PAUSED_MESSAGE } from "@/lib/features";
@@ -66,7 +67,7 @@ export default function WorkspacePage() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) { router.push("/"); return; }
 
-    const { data: profile } = await supabase.from("profiles").select("*").eq("id", session.user.id).single();
+    const { data: profile } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", session.user.id).single();
     setUser(profile || { id: session.user.id, username: session.user.user_metadata?.username || "User" });
 
     const { data: taskData, error: taskErr } = await supabase.from("tasks").select("*").eq("id", taskId).single();
