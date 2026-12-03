@@ -8,6 +8,7 @@ import Link from "next/link";
 import { setUserOnline, setUserOffline, getUserOnlineStatus } from "@/app/utils/presenceHelpers";
 import RatingModal from "@/app/components/RatingModal";
 import { notify } from "@/lib/toast";
+import { ChevronLeft, Wallet, Check, X, Star, Paperclip } from "lucide-react";
 import { markConversationRead } from "@/lib/markRead";
 
 interface Message {
@@ -881,8 +882,10 @@ export default function ChatPage() {
       formData.append("chatId", `${user.id}_${otherUserId}`);
 
       // Upload via API to Cloudflare R2
+      const { data: { session: uploadSession } } = await supabase.auth.getSession();
       const uploadResponse = await fetch("/api/upload", {
         method: "POST",
+        headers: uploadSession?.access_token ? { Authorization: `Bearer ${uploadSession.access_token}` } : {},
         body: formData,
       });
 
@@ -1234,8 +1237,11 @@ export default function ChatPage() {
 
       {/* Header */}
       <div className="sticky top-0 z-10 glass-nav border-b border-white/20 p-3 md:p-4">
-        <div className="flex justify-between items-center w-full">
-          <div className="flex items-center gap-3">
+        <div className="flex justify-between items-center w-full gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href="/messages" className="icon-btn shrink-0" aria-label="Back to messages" title="Back to messages">
+              <ChevronLeft size={20} />
+            </Link>
             {otherUser ? (
               <>
                 <img
@@ -1248,14 +1254,14 @@ export default function ChatPage() {
                 />
                 <div>
                   <div className="flex items-center gap-2">
-                    <h1 className="text-xl font-bold glass-text">
+                    <h1 className="text-base font-semibold glass-text truncate">
                       {otherUser.freelancer_username || otherUser.username}
                     </h1>
                     {otherUser.freelancer_username && (
                       <span className="text-xs glass-text-muted">(@{otherUser.username})</span>
                     )}
                     <span
-                      className={`w-3 h-3 rounded-full ${
+                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                         otherUserOnline ? "glass-status-online" : "glass-status-offline"
                       }`}
                       title={otherUserOnline ? "Online" : "Offline"}
@@ -1270,7 +1276,7 @@ export default function ChatPage() {
               <div className="glass-text-muted">Loading user...</div>
             )}
           </div>
-          <div className="flex gap-1 md:gap-2 items-center overflow-hidden">
+          <div className="flex gap-2 items-center flex-wrap justify-end">
             {taskId && ["active", "assigned", "in_progress"].includes(taskStatus || "") && String(user?.id) === String(taskPosterId) && (
               <button
                 onClick={async () => {
@@ -1287,17 +1293,17 @@ export default function ChatPage() {
 
                   router.push(`/payment?task=${taskId}&return=/chat?user=${otherUserId}%26task=${taskId}`);
                 }}
-                className="glass-button glass-button-primary px-2 md:px-4 py-1 md:py-2 text-xs md:text-sm animate-pulse"
+                className="chat-action chat-action-primary"
                 title="View payment details for this task"
               >
-                Pay
+                <Wallet size={15} /> Pay
               </button>
             )}
             {/* Freelancer Payment Received Confirmation - when tasker has confirmed payment */}
             {taskId && taskStatus === "payment_confirmed" && 
              String(user?.id) !== String(taskPosterId) && (
               <div className="flex flex-col gap-2">
-                <span className="text-xs text-yellow-400">Payment sent by tasker. Have you received it?</span>
+                <span className="text-xs text-white/70">Payment sent by tasker. Have you received it?</span>
                 <div className="flex gap-2">
                   <button
                     onClick={async () => {
@@ -1323,9 +1329,9 @@ export default function ChatPage() {
                         notify("We couldn't confirm that right now. Please try again.", "error", err);
                       }
                     }}
-                    className="glass-button glass-button-success px-2 py-1 text-xs animate-pulse"
+                    className="chat-action chat-action-primary"
                   >
-                    Yes, I Received It
+                    <Check size={15} /> Yes, received
                   </button>
                   <button
                     onClick={async () => {
@@ -1369,9 +1375,9 @@ export default function ChatPage() {
 
                       notify("Thanks — we've flagged this payment and an admin will look into it.", "success");
                     }}
-                    className="glass-button bg-red-500/50 hover:bg-red-500/70 px-2 py-1 text-xs"
+                    className="chat-action chat-action-danger"
                   >
-                    No, I Didn&apos;t Receive It
+                    <X size={15} /> Not received
                   </button>
                 </div>
               </div>
@@ -1381,24 +1387,13 @@ export default function ChatPage() {
               <button
                 onClick={() => setShowRatingModal(true)}
                 disabled={hasRatedThisTask}
-                className={`px-2 md:px-4 py-1 md:py-2 rounded-lg transition text-xs md:text-sm ${
-                  hasRatedThisTask
-                    ? "glass-button opacity-50 cursor-not-allowed"
-                    : "glass-button glass-button-success animate-pulse"
-                }`}
+                className={`chat-action ${hasRatedThisTask ? "" : "chat-action-primary"}`}
                 title={hasRatedThisTask ? "You have already rated this task" : "Rate this task and comment"}
               >
-                {hasRatedThisTask ? "Rated" : "Rate & Comment"}
+                <Star size={15} /> {hasRatedThisTask ? "Rated" : "Rate"}
               </button>
             )}
             
-            <Link
-              href="/messages"
-              className="glass-button glass-button-primary px-2 md:px-4 py-1.5 md:py-2 text-xs md:text-sm whitespace-nowrap flex-shrink-0"
-              title="Back to messages list"
-            >
-              Back
-            </Link>
           </div>
         </div>
       </div>
@@ -1439,7 +1434,7 @@ export default function ChatPage() {
                     msg.sender_id === user.id
                       ? "glass-message-sent"
                       : "glass-message-received"
-                  } ${selectedMessageId === msg.id ? "ring-2 ring-yellow-400" : ""}`}
+                  } ${selectedMessageId === msg.id ? "ring-2 ring-white/60" : ""}`}
                 >
                   {selectedMessageId === msg.id && (
                     <div className="absolute -left-20 top-0 flex gap-2 glass-overlay rounded-lg p-2 z-50">
@@ -1449,7 +1444,7 @@ export default function ChatPage() {
                             e.stopPropagation();
                             deleteMessage(msg.id);
                           }}
-                          className="glass-button glass-button-danger px-3 py-1 text-xs font-semibold whitespace-nowrap"
+                          className="chat-action chat-action-danger"
                           title="Delete message"
                         >
                           Delete
@@ -1568,15 +1563,15 @@ export default function ChatPage() {
             </div>
             <button
               onClick={() => setFilePreview(null)}
-              className="glass-button px-3 py-1 text-sm"
-              title="Back to chat"
+              className="chat-action"
+              title="Cancel"
             >
-              ← Back
+              Cancel
             </button>
             <button
               onClick={uploadAndSendFile}
               disabled={uploading}
-              className="glass-button glass-button-success px-3 py-1 text-sm disabled:opacity-50 flex items-center gap-2"
+              className="chat-action chat-action-primary"
             >
               {uploading ? (
                 <>
@@ -1612,9 +1607,21 @@ export default function ChatPage() {
             </button>
           </div>
         )}
-        <div className="w-full px-4 flex gap-2 items-flex-end">
-          {/* Left: Textbox */}
-          <div className="flex-1 flex flex-col gap-2 relative z-20">
+        <div className="w-full max-w-3xl mx-auto flex gap-2 items-center">
+          {/* Attach */}
+          <label className="icon-btn shrink-0 cursor-pointer" title="Attach a file" aria-label="Attach a file">
+            <Paperclip size={18} />
+            <input
+              type="file"
+              multiple
+              accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
+              className="hidden"
+              disabled={uploading}
+              onChange={(e) => handleFileUpload(e.target.files)}
+            />
+          </label>
+          {/* Textbox */}
+          <div className="flex-1 relative z-20">
             <input
               type="text"
               placeholder="Type a message..."
@@ -1626,32 +1633,20 @@ export default function ChatPage() {
               autoFocus
               autoComplete="off"
               disabled={!otherUser}
-              className="w-full glass-input px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full glass-input px-4 py-2.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
             />
-            {/* Attach button below textbox */}
-            <label className="glass-button px-3 py-2 text-sm flex items-center gap-2 w-fit cursor-pointer" title="Upload files">
-              📎
-              <input
-                type="file"
-                multiple
-                accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
-                className="hidden"
-                disabled={uploading}
-                onChange={(e) => handleFileUpload(e.target.files)}
-              />
-              Attach
-            </label>
           </div>
 
           {/* Right: Send button (Telegram icon only) */}
           <button
             onClick={() => sendMessage()}
             disabled={uploading || !newMessage.trim()}
-            className="glass-button glass-button-primary h-10 w-10 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+            className="shrink-0 h-10 w-10 rounded-xl flex items-center justify-center bg-white text-black hover:bg-white/90 disabled:opacity-40 disabled:cursor-not-allowed transition"
             title="Send message"
+            aria-label="Send message"
           >
             {/* Telegram send icon */}
-            <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+            <svg className="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24">
               <path d="M16.6915026,12.4744748 L3.50612381,13.2599618 C3.19218622,13.2599618 3.03521743,13.4170592 3.03521743,13.5741566 L1.15159189,20.0151496 C0.8376543,20.8006365 0.99,21.89 1.77946707,22.52 C2.41,22.99 3.50612381,23.1 4.13399899,22.9429026 L21.714504,14.0454487 C22.6563168,13.5741566 23.1272231,12.6315722 22.9702544,11.6889879 L4.13399899,1.16346272 C3.34915502,0.9 2.40734225,1.00636533 1.77946707,1.4776575 C0.994623095,2.10604706 0.837654326,3.0486314 1.15159189,3.99701575 L3.03521743,10.4380088 C3.03521743,10.5951061 3.34915502,10.7522035 3.50612381,10.7522035 L16.6915026,11.5376905 C16.6915026,11.5376905 17.1624089,11.5376905 17.1624089,12.0089827 C17.1624089,12.4744748 16.6915026,12.4744748 16.6915026,12.4744748 Z"/>
             </svg>
           </button>
@@ -1664,10 +1659,10 @@ export default function ChatPage() {
           <div className="w-full h-full flex flex-col items-center justify-center">
             <button
               onClick={() => setMediaView(null)}
-              className="absolute top-4 left-4 z-[60] glass-button glass-button-primary px-4 py-2 text-sm"
+              className="absolute top-4 left-4 z-[60] back-btn"
               title="Back to chat"
             >
-              ← Back
+              <ChevronLeft size={18} className="-ml-1" /> Chat
             </button>
             {mediaView.type === 'application/pdf' ? (
               <iframe

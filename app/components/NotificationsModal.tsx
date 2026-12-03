@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { markNotificationsRead } from "@/lib/markRead";
+import BackButton from "@/app/components/BackButton";
 
 interface Application {
   id: string;
@@ -222,7 +223,7 @@ export default function NotificationsModal({
     <div className="w-full max-w-2xl glass-modal p-6 mx-auto my-4">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold glass-text">
-            {userRole === "tasker" ? "📬 Applications" : "✅ Notifications"}
+            {userRole === "tasker" ? "Applications" : "Notifications"}
           </h2>
           <button
             onClick={onClose}
@@ -243,14 +244,7 @@ export default function NotificationsModal({
         ) : selectedNotification ? (
           // Detail view - Full application details
           <div className="space-y-4">
-            <button
-              onClick={() => {
-                setSelectedNotification(null);
-              }}
-              className="glass-button px-3 py-1 text-sm"
-            >
-              ← Back
-            </button>
+            <BackButton label="All notifications" onClick={() => setSelectedNotification(null)} />
             
             {userRole === "tasker" ? (
               // Tasker view - show application details with approve/deny buttons

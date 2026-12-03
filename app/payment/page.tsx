@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
+import BackButton from "@/app/components/BackButton";
 
 interface TaskDetails {
   id: string;
@@ -178,7 +179,7 @@ export default function PaymentPage() {
       {/* Header */}
       <div className="glass-nav sticky top-0 z-50 p-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <Link href={returnUrl as any} className="text-xl">← Back</Link>
+          <BackButton href={returnUrl} label="Back" />
           <h1 className="text-lg font-bold">Payment Details</h1>
           <div className="w-8"></div>
         </div>

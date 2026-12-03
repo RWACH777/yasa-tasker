@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import Sidebar from "@/app/components/Sidebar";
 import { markNotificationsRead } from "@/lib/markRead";
+import BackButton from "@/app/components/BackButton";
+import { Menu as MenuIcon } from "lucide-react";
 
 interface Application {
   id: string;
@@ -245,19 +247,17 @@ export default function NotificationsPage() {
       />
 
       {/* Navigation Bar */}
-      <div className="w-full max-w-3xl mb-4 flex justify-between items-center gap-4">
+      <div className="w-full max-w-3xl mb-5 flex justify-between items-center gap-3">
+        <div className="flex items-center gap-3">
+          <BackButton href="/dashboard" />
+          <h1 className="page-title">Notifications</h1>
+        </div>
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="glass-button px-4 py-2 text-sm"
+          className="icon-btn"
+          aria-label="Open menu"
         >
-          ☰ Menu
-        </button>
-        <h1 className="text-2xl font-bold glass-text">📬 Notifications</h1>
-        <button
-          onClick={() => router.push("/dashboard")}
-          className="glass-button glass-button-primary px-4 py-2 text-sm"
-        >
-          ← Dashboard
+          <MenuIcon size={19} />
         </button>
       </div>
 
@@ -266,15 +266,13 @@ export default function NotificationsPage() {
         {selectedNotification ? (
           // Detail View
           <div className="space-y-4">
-            <button
+            <BackButton
+              label="All notifications"
               onClick={() => {
                 setSelectedNotification(null);
                 setSelectedApplication(null);
               }}
-              className="glass-button px-3 py-1 text-sm"
-            >
-              ← Back
-            </button>
+            />
 
             {selectedNotification.type === "application_received" && selectedApplication ? (
               // Application Details for Tasker

@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { piPay } from "@/lib/piClient";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
+import BackButton from "@/app/components/BackButton";
 
 interface Transaction {
   id: string;
@@ -294,7 +295,7 @@ export default function PaymentsPage() {
       {/* Header */}
       <div className="glass-nav sticky top-0 z-50 p-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <Link href="/dashboard" className="text-xl">← Dashboard</Link>
+          <BackButton href="/dashboard" />
           <h1 className="text-lg font-bold">Payments</h1>
           <div className="w-8"></div>
         </div>

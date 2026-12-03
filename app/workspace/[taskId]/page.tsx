@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
 import { notify } from "@/lib/toast";
 import { AI_ENABLED, AI_PAUSED_MESSAGE } from "@/lib/features";
+import BackButton from "@/app/components/BackButton";
 
 const AI_TOOLS = [
   { id: "improve_writing", label: "✍️ Improve Writing", category: "writing" },
@@ -167,7 +168,12 @@ export default function WorkspacePage() {
       formData.append("userId", user.id);
       formData.append("chatId", `workspace_${taskId}`);
 
-      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      const { data: { session: uploadSession } } = await supabase.auth.getSession();
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        headers: uploadSession?.access_token ? { Authorization: `Bearer ${uploadSession.access_token}` } : {},
+        body: formData,
+      });
       const result = await res.json();
 
       if (!res.ok) throw new Error(result.error || "Upload failed");
@@ -240,7 +246,7 @@ export default function WorkspacePage() {
     <div className="min-h-screen app-background flex items-center justify-center p-4">
       <div className="glass-card p-8 max-w-md text-center">
         <p className="text-red-400 mb-4">{error}</p>
-        <Link href="/dashboard" className="glass-button">Back to Dashboard</Link>
+        <BackButton href="/dashboard" />
       </div>
     </div>
   );
@@ -254,7 +260,7 @@ export default function WorkspacePage() {
       {/* Header */}
       <div className="glass-nav sticky top-0 z-50 p-3">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
-          <Link href="/dashboard" className="text-sm glass-text-muted">← Dashboard</Link>
+          <BackButton href="/dashboard" />
           <div className="flex-1 min-w-0 text-center">
             <h1 className="text-sm font-bold glass-text truncate">{task?.title}</h1>
             <div className="flex items-center justify-center gap-2 mt-0.5">

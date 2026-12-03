@@ -49,8 +49,9 @@ export async function POST(req: Request) {
     // Parse form data
     const formData = await req.formData();
     const file = formData.get("file") as File;
-    const userId = formData.get("userId") as string;
-    const chatId = formData.get("chatId") as string;
+    // Store under the signed-in user's own folder (never trust a userId sent by the browser)
+    const userId = user.id;
+    const chatId = String(formData.get("chatId") || "misc").replace(/[^a-zA-Z0-9_-]/g, "_");
 
     if (!file) {
       return NextResponse.json(

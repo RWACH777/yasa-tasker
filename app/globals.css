@@ -671,3 +671,53 @@ textarea {
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.6);
 }
+
+/* Shared back button: slim glass pill with chevron */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.2s ease, color 0.2s ease;
+  white-space: nowrap;
+}
+.back-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+/* Page title used next to the back button */
+.page-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+/* Chat: compact action buttons with consistent look */
+.chat-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+.chat-action:hover { background: rgba(255, 255, 255, 0.13); }
+.chat-action:disabled { opacity: 0.45; cursor: not-allowed; }
+.chat-action-primary { background: rgba(255, 255, 255, 0.92); color: #0b0b0b; border-color: transparent; }
+.chat-action-primary:hover { background: #fff; }
+.chat-action-danger { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }

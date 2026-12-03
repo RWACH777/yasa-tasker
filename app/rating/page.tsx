@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
+import BackButton from "@/app/components/BackButton";
 
 interface TaskDetails {
   id: string;
@@ -339,7 +340,7 @@ export default function RatingPage() {
       {/* Header */}
       <div className="glass-nav sticky top-0 z-50 p-4">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <Link href="/dashboard" className="text-xl">← Dashboard</Link>
+          <BackButton href="/dashboard" />
           <h1 className="text-lg font-bold">Rate {role === "tasker" ? "Freelancer" : "Tasker"}</h1>
           <div className="w-8"></div>
         </div>

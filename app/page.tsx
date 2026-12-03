@@ -226,26 +226,26 @@ export default function Home() {
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col items-center justify-end relative overflow-hidden"
+      className="min-h-screen w-full flex items-center justify-center relative overflow-hidden"
       style={{
         backgroundColor: "#060a0e",
         backgroundImage: "url('/yasa-bg.jpg')",
         backgroundSize: "cover",
-        backgroundPosition: "center 30%",
+        backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
       }}
     >
-      {/* Fade the bottom of the artwork so the card stays readable */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/70" />
+      {/* Light overlay for contrast */}
+      <div className="absolute inset-0 bg-black/25" />
 
-      {/* Main Glass Card - Pill/Capsule Shape (sits low so the artwork stays visible) */}
-      <div className="relative z-10 mx-4 mb-10 md:mb-16">
-        <div 
+      {/* Main Glass Card - Pill/Capsule Shape (centred) */}
+      <div className="relative z-10 mx-4">
+        <div
           className="flex flex-col items-center text-center px-8 py-10 md:px-12 md:py-14"
           style={{
-            background: "rgba(255, 255, 255, 0.15)",
-            backdropFilter: "blur(25px)",
-            WebkitBackdropFilter: "blur(25px)",
+            background: "rgba(255, 255, 255, 0.12)",
+            backdropFilter: "blur(16px)",
+            WebkitBackdropFilter: "blur(16px)",
             borderRadius: "80px",
             border: "1px solid rgba(255, 255, 255, 0.3)",
             boxShadow: "0 8px 32px 0 rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2)",

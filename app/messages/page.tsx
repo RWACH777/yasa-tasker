@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
 import { notify } from "@/lib/toast";
 import { markConversationRead } from "@/lib/markRead";
+import BackButton from "@/app/components/BackButton";
 
 interface Message {
   id: string;
@@ -326,14 +327,9 @@ export default function MessagesPage() {
     <div className="app-background min-h-screen text-white flex flex-col">
       {/* Header */}
       <div className="glass-nav border-b border-white/20 p-4">
-        <div className="max-w-4xl mx-auto flex justify-between items-center">
-          <h1 className="text-2xl font-bold glass-text">Messages</h1>
-          <Link
-            href="/dashboard"
-            className="glass-button glass-button-primary px-4 py-2 text-sm"
-          >
-            Back to Dashboard
-          </Link>
+        <div className="max-w-4xl mx-auto flex items-center gap-3">
+          <BackButton href="/dashboard" />
+          <h1 className="page-title">Messages</h1>
         </div>
       </div>
 
