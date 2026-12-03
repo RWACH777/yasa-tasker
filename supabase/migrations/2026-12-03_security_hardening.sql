@@ -27,7 +27,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = auth.uid());
+  SELECT EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = auth.uid()::text);
 $$;
 REVOKE ALL ON FUNCTION public.yasa_is_admin() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.yasa_is_admin() TO authenticated;
@@ -224,7 +224,7 @@ REVOKE ALL ON public.admin_users FROM anon;
 REVOKE INSERT, UPDATE, DELETE ON public.admin_users FROM authenticated;
 
 CREATE POLICY admin_users_select_self ON public.admin_users
-  FOR SELECT TO authenticated USING (user_id = auth.uid());
+  FOR SELECT TO authenticated USING (user_id = auth.uid()::text);
 
 -- ---------------------------------------------------------------------
 -- Maintenance functions: not callable from the browser.
