@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { getAuthenticatedUser } from "@/lib/apiAuth";
 import { MEMBERSHIP_ENABLED } from "@/lib/membership";
+import { AI_ENABLED, AI_PAUSED_MESSAGE } from "@/lib/features";
 
 const MAX_CONTENT_LENGTH = 8000;
 
@@ -59,6 +60,11 @@ const isMembershipActive = (membership: any): boolean => {
 };
 
 export async function POST(req: Request) {
+  // AI is paused: refuse before doing anything, so no AI credits are used.
+  if (!AI_ENABLED) {
+    return NextResponse.json({ error: AI_PAUSED_MESSAGE, paused: true }, { status: 503 });
+  }
+
   try {
     // Require authenticated user
     const user = await getAuthenticatedUser(req);

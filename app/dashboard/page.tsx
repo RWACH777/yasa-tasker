@@ -11,6 +11,7 @@ import { sendApprovalNotification, sendDenialNotification, sendApplicationNotifi
 import { piAuthenticate } from "@/lib/piClient";
 import { membershipIsExpired } from "@/lib/membership";
 import { COUNTS_CHANGED_EVENT } from "@/lib/markRead";
+import { AI_ENABLED, AI_PAUSED_MESSAGE } from "@/lib/features";
 import {
   MessageCircle, Bell, Menu as MenuIcon, Star, CheckCircle2, ChevronRight,
   CalendarDays, Sparkles, UserRound, MapPin, Globe, Lock,
@@ -2148,8 +2149,12 @@ const handleUpdateFreelancerUsername = async () => {
             />
             <button
               type="button"
-              disabled={aiDescLoading || !form.title.trim()}
+              disabled={aiDescLoading || (AI_ENABLED && !form.title.trim())}
               onClick={async () => {
+                if (!AI_ENABLED) {
+                  notify(AI_PAUSED_MESSAGE, "info");
+                  return;
+                }
                 setAiDescLoading(true);
                 setAiDescSuggestion(null);
                 try {
@@ -2170,10 +2175,11 @@ const handleUpdateFreelancerUsername = async () => {
                 } catch {}
                 setAiDescLoading(false);
               }}
-              className="absolute top-2 right-2 text-xs px-2 py-1 rounded-lg bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 hover:bg-yellow-500/30 transition disabled:opacity-40 disabled:cursor-not-allowed"
-              title={!form.title.trim() ? "Add a title first" : "Generate description with AI"}
+              className="absolute top-2 right-2 inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-white/10 text-white/75 border border-white/15 hover:bg-white/15 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              title={!AI_ENABLED ? "AI tools are in development" : !form.title.trim() ? "Add a title first" : "Generate description with AI"}
             >
-              {aiDescLoading ? "..." : "✨ AI Help"}
+              <Sparkles size={12} />
+              {aiDescLoading ? "..." : AI_ENABLED ? "AI Help" : "AI · Soon"}
             </button>
           </div>
           {aiDescSuggestion && (

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
 import { notify } from "@/lib/toast";
+import { AI_ENABLED, AI_PAUSED_MESSAGE } from "@/lib/features";
 
 const AI_TOOLS = [
   { id: "improve_writing", label: "✍️ Improve Writing", category: "writing" },
@@ -96,6 +97,10 @@ export default function WorkspacePage() {
   };
 
   const handleRunAiTool = async (toolId: string) => {
+    if (!AI_ENABLED) {
+      setAiError(AI_PAUSED_MESSAGE);
+      return;
+    }
     const inputText = selectedText || content;
     if (!inputText.trim()) {
       setAiError("Please write something in the editor first (or select text to process).");
