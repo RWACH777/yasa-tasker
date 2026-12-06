@@ -9,6 +9,7 @@ import Link from "next/link";
 import { setUserOnline, setUserOffline, getUserOnlineStatus } from "@/app/utils/presenceHelpers";
 import RatingModal from "@/app/components/RatingModal";
 import { notify } from "@/lib/toast";
+import { askForFeedback } from "@/lib/feedback";
 import { ChevronLeft, Wallet, Check, X, Star, Paperclip } from "lucide-react";
 import { markConversationRead } from "@/lib/markRead";
 
@@ -1160,6 +1161,7 @@ export default function ChatPage() {
       setShowRatingModal(false);
       setHasRatedThisTask(true);
       console.log("✅ Rating submitted and modal closed");
+      askForFeedback(taskId);
     } catch (err) {
       setError("Error submitting rating");
     } finally {

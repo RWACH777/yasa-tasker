@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle, Bell, Wallet, BadgeCheck, LifeBuoy, LogOut, X, ChevronRight } from "lucide-react";
+import { MessageCircle, Bell, Wallet, BadgeCheck, ShieldCheck, FileText, LogOut, X, ChevronRight } from "lucide-react";
 import { MEMBERSHIP_ENABLED } from "@/lib/membership";
 
 interface SidebarProps {
@@ -76,7 +76,8 @@ export default function Sidebar({ isOpen, onClose, notificationCount = 0, messag
           <div className="my-5 h-px bg-white/10" />
 
           <nav className="flex flex-col gap-1">
-            <NavItem href="mailto:YasaTasker@gmail.com" icon={<LifeBuoy size={18} />} label="Contact support" external />
+            <NavItem href="/privacy" icon={<ShieldCheck size={18} />} label="Privacy Policy" onClick={onClose} />
+            <NavItem href="/terms" icon={<FileText size={18} />} label="Terms of Use" onClick={onClose} />
           </nav>
 
           <div className="mt-auto pt-4">

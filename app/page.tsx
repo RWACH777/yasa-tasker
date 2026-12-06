@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useUser } from "@/context/UserContext";
@@ -377,6 +378,11 @@ export default function Home() {
             </button>
           )}
         </div>
+
+        <p className="legal-links mt-5" style={{ textShadow: "0 1px 3px rgba(0,0,0,0.4)" }}>
+          <Link href="/privacy">Privacy Policy</Link>
+          <Link href="/terms">Terms of Use</Link>
+        </p>
       </div>
 
       {/* Membership Required Modal */}

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { askForFeedback } from "@/lib/feedback";
 import { PROFILE_COLUMNS } from "@/lib/profileColumns";
 import RatingModal from "@/app/components/RatingModal";
 import { notify } from "@/lib/toast";
@@ -141,6 +142,7 @@ export default function RatePage() {
 
       setSubmitting(false);
       setShowModal(false);
+      askForFeedback(taskId);
 
       // Redirect based on role
       if (role === "tasker") {

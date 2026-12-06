@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { askForFeedback } from "@/lib/feedback";
 import { PROFILE_COLUMNS } from "@/lib/profileColumns";
 import Link from "next/link";
 import BackButton from "@/app/components/BackButton";
@@ -273,6 +274,7 @@ export default function RatingPage() {
       }
 
       setSuccess(true);
+      askForFeedback(taskId);
       
       // Redirect after a short delay
       setTimeout(() => {

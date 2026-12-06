@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Script from "next/script";
 import Toaster from "@/app/components/Toaster";
+import FeedbackPrompt from "@/app/components/FeedbackPrompt";
 
 // --- Auth wrapper to protect routes ---
 function AuthWrapper({ children }: { children: React.ReactNode }) {
@@ -80,6 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AuthWrapper>{children}</AuthWrapper>
         </UserProvider>
         <Toaster />
+        <FeedbackPrompt />
       </body>
     </html>
   );
