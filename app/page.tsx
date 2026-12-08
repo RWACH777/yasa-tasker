@@ -2,7 +2,6 @@
 
 import { tr, LanguageSwitch } from "@/lib/i18n";
 import Tilt3D from "@/app/components/Tilt3D";
-import { Briefcase } from "lucide-react";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -390,10 +389,6 @@ export default function Home() {
                 : tr("Loading Pi SDK...")}
             </button>
           )}
-
-          <Link href="/business" className="business-link mt-3">
-            <Briefcase size={14} /> {tr("For businesses")}
-          </Link>
         </div>
         </Tilt3D>
 

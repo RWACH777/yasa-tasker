@@ -6,6 +6,7 @@ import Link from "next/link";
 import { MessageCircle, Bell, Wallet, BadgeCheck, ShieldCheck, FileText, Briefcase, LogOut, X, ChevronRight } from "lucide-react";
 import { MEMBERSHIP_ENABLED } from "@/lib/membership";
 import { LanguageSwitch } from "@/lib/i18n";
+import { useIsAdmin } from "@/lib/useIsAdmin";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -48,6 +49,7 @@ function NavItem({
 }
 
 export default function Sidebar({ isOpen, onClose, notificationCount = 0, messageCount = 0, transactionCount = 0, onLogout }: SidebarProps) {
+  const isAdmin = useIsAdmin();
   return (
     <>
       {/* Dim the page behind the menu; tap to close */}
@@ -79,7 +81,7 @@ export default function Sidebar({ isOpen, onClose, notificationCount = 0, messag
           <div className="my-5 h-px bg-white/10" />
 
           <nav className="flex flex-col gap-1">
-            <NavItem href="/business" icon={<Briefcase size={18} />} label="YASA Business" onClick={onClose} />
+            {isAdmin && <NavItem href="/business" icon={<Briefcase size={18} />} label="YASA Business" onClick={onClose} />}
             <NavItem href="/privacy" icon={<ShieldCheck size={18} />} label="Privacy Policy" onClick={onClose} />
             <NavItem href="/terms" icon={<FileText size={18} />} label="Terms of Use" onClick={onClose} />
           </nav>

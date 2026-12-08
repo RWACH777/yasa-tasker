@@ -1,13 +1,15 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Store, ClipboardList, Search, MessageCircle } from "lucide-react";
 import { tr, LanguageSwitch } from "@/lib/i18n";
 import Tilt3D from "@/app/components/Tilt3D";
+import { useIsAdmin } from "@/lib/useIsAdmin";
 
 /**
- * Public teaser for YASA Business while the full business marketplace is in
- * development. Safe to ship: no data, no forms.
+ * YASA Business preview while the business marketplace is in development.
+ * Admins only for now: everyone else is sent back to the app.
  */
 const FEATURES = [
   { icon: Store, title: "Your business profile", text: "Logo, category, location and your Pi wallet to receive payments." },
@@ -18,10 +20,14 @@ const FEATURES = [
 
 export default function BusinessComingSoon() {
   const router = useRouter();
+  const isAdmin = useIsAdmin();
+  useEffect(() => { if (isAdmin === false) router.replace("/"); }, [isAdmin, router]);
   const goBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) router.back();
     else router.push("/");
   };
+
+  if (!isAdmin) return <div className="legal-page min-h-screen w-full" />;
 
   return (
     <div className="legal-page min-h-screen w-full text-white overflow-hidden">
