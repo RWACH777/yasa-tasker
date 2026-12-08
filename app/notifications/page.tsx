@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -234,7 +236,7 @@ export default function NotificationsPage() {
   if (loading) {
     return (
       <div className="app-background min-h-screen text-white flex items-center justify-center">
-        <p className="glass-text">Loading notifications...</p>
+        <p className="glass-text">{tr("Loading notifications...")}</p>
       </div>
     );
   }
@@ -251,12 +253,12 @@ export default function NotificationsPage() {
       <div className="w-full max-w-3xl mb-5 flex justify-between items-center gap-3">
         <div className="flex items-center gap-3">
           <BackButton href="/dashboard" />
-          <h1 className="page-title">Notifications</h1>
+          <h1 className="page-title">{tr("Notifications")}</h1>
         </div>
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
           className="icon-btn"
-          aria-label="Open menu"
+          aria-label={tr("Open menu")}
         >
           <MenuIcon size={19} />
         </button>
@@ -281,25 +283,25 @@ export default function NotificationsPage() {
                 <div className="glass-panel p-4 space-y-4">
                   {/* Freelancer Name */}
                   <div>
-                    <p className="text-xs glass-text-muted mb-1">Freelancer Name</p>
+                    <p className="text-xs glass-text-muted mb-1">{tr("Freelancer Name")}</p>
                     <p className="text-lg font-semibold glass-text-accent">{selectedApplication.applicant_name}</p>
                   </div>
 
                   {/* Skills */}
                   <div>
-                    <p className="text-xs glass-text-muted mb-1">Skills</p>
+                    <p className="text-xs glass-text-muted mb-1">{tr("Skills")}</p>
                     <p className="text-sm glass-text">{selectedApplication.applicant_skills}</p>
                   </div>
 
                   {/* Experience */}
                   <div>
-                    <p className="text-xs glass-text-muted mb-1">Experience</p>
+                    <p className="text-xs glass-text-muted mb-1">{tr("Experience")}</p>
                     <p className="text-sm glass-text">{selectedApplication.applicant_experience}</p>
                   </div>
 
                   {/* Application Description */}
                   <div>
-                    <p className="text-xs glass-text-muted mb-1">Application Message</p>
+                    <p className="text-xs glass-text-muted mb-1">{tr("Application Message")}</p>
                     <p className="text-sm glass-text-muted glass-list-item p-3">
                       {selectedApplication.applicant_description}
                     </p>
@@ -319,13 +321,13 @@ export default function NotificationsPage() {
                     onClick={() => handleApproveApplication(selectedApplication.id, selectedApplication.applicant_id)}
                     className="flex-1 glass-button glass-button-success px-4 py-3 text-sm font-semibold"
                   >
-                    ✅ Approve
+                    {tr("✅ Approve")}
                   </button>
                   <button
                     onClick={() => handleDenyApplication(selectedApplication.id)}
                     className="flex-1 glass-button glass-button-danger px-4 py-3 text-sm font-semibold"
                   >
-                    ❌ Deny
+                    {tr("❌ Deny")}
                   </button>
                 </div>
               </div>
@@ -347,7 +349,7 @@ export default function NotificationsPage() {
                     onClick={() => handleOpenChat(selectedNotification)}
                     className="w-full mt-4 glass-button glass-button-primary px-4 py-2 text-sm font-semibold"
                   >
-                    💬 Open Chat
+                    {tr("💬 Open Chat")}
                   </button>
                 )}
               </div>
@@ -357,7 +359,7 @@ export default function NotificationsPage() {
           // List View
           <>
             {notifications.length === 0 ? (
-              <p className="glass-text-muted text-center py-8">No notifications yet</p>
+              <p className="glass-text-muted text-center py-8">{tr("No notifications yet")}</p>
             ) : (
               <div className="space-y-3">
                 {notifications.map((notif) => (

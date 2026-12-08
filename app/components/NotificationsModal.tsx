@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { markNotificationsRead } from "@/lib/markRead";
@@ -83,11 +85,11 @@ function ApplicationDetailView({
   }, [notification.related_application_id]);
 
   if (loading) {
-    return <p className="glass-text-muted">Loading application details...</p>;
+    return <p className="glass-text-muted">{tr("Loading application details...")}</p>;
   }
 
   if (!application) {
-    return <p className="glass-text-muted">Application details not found</p>;
+    return <p className="glass-text-muted">{tr("Application details not found")}</p>;
   }
 
   return (
@@ -95,25 +97,25 @@ function ApplicationDetailView({
       <div className="glass-panel p-4 space-y-4">
         {/* Freelancer Name */}
         <div>
-          <p className="text-xs glass-text-muted mb-1">Freelancer Name</p>
+          <p className="text-xs glass-text-muted mb-1">{tr("Freelancer Name")}</p>
           <p className="text-lg font-semibold glass-text-accent">{application.applicant_name}</p>
         </div>
 
         {/* Skills */}
         <div>
-          <p className="text-xs glass-text-muted mb-1">Skills</p>
+          <p className="text-xs glass-text-muted mb-1">{tr("Skills")}</p>
           <p className="text-sm glass-text">{application.applicant_skills}</p>
         </div>
 
         {/* Experience */}
         <div>
-          <p className="text-xs glass-text-muted mb-1">Experience</p>
+          <p className="text-xs glass-text-muted mb-1">{tr("Experience")}</p>
           <p className="text-sm glass-text">{application.applicant_experience}</p>
         </div>
 
         {/* Application Description */}
         <div>
-          <p className="text-xs glass-text-muted mb-1">Application Message</p>
+          <p className="text-xs glass-text-muted mb-1">{tr("Application Message")}</p>
           <p className="text-sm glass-text glass-list-item p-3">
             {application.applicant_description}
           </p>
@@ -140,7 +142,7 @@ function ApplicationDetailView({
               }}
               className="flex-1 glass-button glass-button-success px-4 py-3 text-sm font-semibold"
             >
-              ✅ Approve
+              {tr("✅ Approve")}
             </button>
           )}
           {onDeny && (
@@ -153,7 +155,7 @@ function ApplicationDetailView({
               }}
               className="flex-1 glass-button glass-button-danger px-4 py-3 text-sm font-semibold"
             >
-              ❌ Deny
+              {tr("❌ Deny")}
             </button>
           )}
         </div>
@@ -223,7 +225,7 @@ export default function NotificationsModal({
     <div className="w-full max-w-2xl glass-modal p-6 mx-auto my-4">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold glass-text">
-            {userRole === "tasker" ? "Applications" : "Notifications"}
+            {userRole === "tasker" ? tr("Applications") : tr("Notifications")}
           </h2>
           <button
             onClick={onClose}
@@ -234,7 +236,7 @@ export default function NotificationsModal({
         </div>
 
         {loading ? (
-          <p className="glass-text-muted text-center py-8">Loading...</p>
+          <p className="glass-text-muted text-center py-8">{tr("Loading...")}</p>
         ) : notifications.length === 0 ? (
           <p className="glass-text-muted text-center py-8">
             {userRole === "tasker"
@@ -285,7 +287,7 @@ export default function NotificationsModal({
                     }}
                     className="w-full mt-4 glass-button glass-button-primary px-4 py-2 text-sm font-semibold"
                   >
-                    💬 Open Chat
+                    {tr("💬 Open Chat")}
                   </button>
                 )}
               </div>

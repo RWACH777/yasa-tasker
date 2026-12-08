@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -267,7 +269,7 @@ export default function MessagesPage() {
 
       if (clearError) {
         console.error("Error clearing conversation:", clearError);
-        notify("We couldn't delete this conversation. Please try again.", "error", clearError);
+        notify(tr("We couldn't delete this conversation. Please try again."), "error", clearError);
         return;
       }
 
@@ -279,7 +281,7 @@ export default function MessagesPage() {
       console.log("✅ Conversation cleared for current user");
     } catch (err) {
       console.error("Exception deleting conversation:", err);
-      notify("We couldn't delete this conversation. Please try again.", "error", err);
+      notify(tr("We couldn't delete this conversation. Please try again."), "error", err);
     }
   };
 
@@ -294,7 +296,7 @@ export default function MessagesPage() {
 
       if (deleteError) {
         console.error("Error restoring conversation:", deleteError);
-        notify("We couldn't restore this conversation. Please try again.", "error", deleteError);
+        notify(tr("We couldn't restore this conversation. Please try again."), "error", deleteError);
         return;
       }
 
@@ -303,7 +305,7 @@ export default function MessagesPage() {
       console.log("✅ Conversation restored");
     } catch (err) {
       console.error("Exception restoring conversation:", err);
-      notify("We couldn't restore this conversation. Please try again.", "error", err);
+      notify(tr("We couldn't restore this conversation. Please try again."), "error", err);
     }
   };
 
@@ -311,7 +313,7 @@ export default function MessagesPage() {
   if (loading) {
     return (
       <div className="app-background min-h-screen text-white flex items-center justify-center">
-        <p className="glass-text">Loading messages...</p>
+        <p className="glass-text">{tr("Loading messages...")}</p>
       </div>
     );
   }
@@ -319,7 +321,7 @@ export default function MessagesPage() {
   if (!user) {
     return (
       <div className="app-background min-h-screen text-white flex items-center justify-center">
-        <p className="glass-text">Please log in to view messages.</p>
+        <p className="glass-text">{tr("Please log in to view messages.")}</p>
       </div>
     );
   }
@@ -330,7 +332,7 @@ export default function MessagesPage() {
       <div className="glass-nav border-b border-white/20 p-4">
         <div className="max-w-4xl mx-auto flex items-center gap-3">
           <BackButton href="/dashboard" />
-          <h1 className="page-title">Messages</h1>
+          <h1 className="page-title">{tr("Messages")}</h1>
         </div>
       </div>
 
@@ -338,7 +340,7 @@ export default function MessagesPage() {
       <div className="flex-1 max-w-4xl mx-auto w-full p-4">
         <div className="glass-panel p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold glass-text">Your Conversations</h2>
+            <h2 className="text-lg font-semibold glass-text">{tr("Your Conversations")}</h2>
             {clearedCount > 0 && (
               <button
                 onClick={() => setShowDeleted(!showDeleted)}
@@ -349,7 +351,7 @@ export default function MessagesPage() {
             )}
           </div>
           {conversations.length === 0 ? (
-            <p className="glass-text-muted text-sm">No conversations yet. Click "Contact Tasker" on a task to start!</p>
+            <p className="glass-text-muted text-sm">{tr("No conversations yet. Click \"Contact Tasker\" on a task to start!")}</p>
           ) : (
             <div className="space-y-2">
               {conversations.map((conv) => (
@@ -381,7 +383,7 @@ export default function MessagesPage() {
                         className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#000222] ${
                           conv.isOnline ? "glass-status-online" : "glass-status-offline"
                         }`}
-                        title={conv.isOnline ? "Online" : "Offline"}
+                        title={conv.isOnline ? tr("Online") : tr("Offline")}
                       />
                     </div>
                     
@@ -409,7 +411,7 @@ export default function MessagesPage() {
                         setMenuOpenConvId(menuOpenConvId === conv.userId ? null : conv.userId);
                       }}
                       className="p-2 rounded-lg hover:bg-white/10 transition"
-                      title="More options"
+                      title={tr("More options")}
                     >
                       <svg className="w-5 h-5 glass-text-muted" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
@@ -427,7 +429,7 @@ export default function MessagesPage() {
                             }}
                             className="w-full px-4 py-2 text-left text-sm text-green-400 hover:bg-green-500/10 rounded-lg transition flex items-center gap-2"
                           >
-                            <span>Restore Chat</span>
+                            <span>{tr("Restore Chat")}</span>
                           </button>
                         ) : (
                           <button
@@ -437,7 +439,7 @@ export default function MessagesPage() {
                             }}
                             className="w-full px-4 py-2 text-left text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition flex items-center gap-2"
                           >
-                            <span>Delete Chat</span>
+                            <span>{tr("Delete Chat")}</span>
                           </button>
                         )}
                       </div>
@@ -454,9 +456,9 @@ export default function MessagesPage() {
       {confirmDeleteConvId && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="glass-card p-6 max-w-sm w-full">
-            <h3 className="text-lg font-semibold mb-2">Delete Conversation?</h3>
+            <h3 className="text-lg font-semibold mb-2">{tr("Delete Conversation?")}</h3>
             <p className="glass-text-muted text-sm mb-6">
-              This will remove the conversation from your list. The messages will still be saved.
+              {tr("This will remove the conversation from your list. The messages will still be saved.")}
             </p>
             <div className="flex gap-3">
               <button

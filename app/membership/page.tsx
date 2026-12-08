@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -75,7 +77,7 @@ export default function MembershipPage() {
       setShowPaymentModal(false);
     } catch (err: any) {
       console.error("Membership payment failed:", err);
-      notify(err?.cancelled ? "Payment cancelled." : "The payment didn't go through. Please try again.", err?.cancelled ? "info" : "error", err);
+      notify(err?.cancelled ? tr("Payment cancelled.") : tr("The payment didn't go through. Please try again."), err?.cancelled ? "info" : "error", err);
     } finally {
       setPaymentProcessing(false);
     }
@@ -99,7 +101,7 @@ export default function MembershipPage() {
 
       if (error) {
         console.error("Error submitting payment:", error);
-        notify("We couldn't submit that. Please try again.", "error");
+        notify(tr("We couldn't submit that. Please try again."), "error");
         setSubmitting(false);
         return;
       }
@@ -107,7 +109,7 @@ export default function MembershipPage() {
       setSubmitted(true);
     } catch (err) {
       console.error("Error:", err);
-      notify("Something went wrong. Please try again.", "error");
+      notify(tr("Something went wrong. Please try again."), "error");
     } finally {
       setSubmitting(false);
     }
@@ -133,7 +135,7 @@ export default function MembershipPage() {
   if (loading) {
     return (
       <div className="app-background min-h-screen flex items-center justify-center">
-        <div className="glass-card p-8"><p className="glass-text">Loading membership...</p></div>
+        <div className="glass-card p-8"><p className="glass-text">{tr("Loading membership...")}</p></div>
       </div>
     );
   }
@@ -142,24 +144,24 @@ export default function MembershipPage() {
     <div className="app-background min-h-screen p-4">
       <div className="max-w-md mx-auto pt-8">
         <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20">
-          <h1 className="text-2xl font-bold text-white mb-6 text-center">Membership</h1>
+          <h1 className="text-2xl font-bold text-white mb-6 text-center">{tr("Membership")}</h1>
 
           {/* Status Card */}
           <div className="bg-black/20 rounded-xl p-4 mb-6">
             <div className="flex justify-between items-center mb-3">
-              <span className="text-white/60">Status</span>
+              <span className="text-white/60">{tr("Status")}</span>
               <span className={`font-semibold capitalize ${getStatusColor(membership?.status)}`}>
                 {membership?.status?.replace("_", " ")}
               </span>
             </div>
             <div className="flex justify-between items-center mb-3">
-              <span className="text-white/60">Started</span>
+              <span className="text-white/60">{tr("Started")}</span>
               <span className="text-white">
                 {membership?.started_at ? new Date(membership.started_at).toLocaleDateString() : "N/A"}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-white/60">Next Payment Due</span>
+              <span className="text-white/60">{tr("Next Payment Due")}</span>
               <span className="text-white">{getNextPaymentDate()}</span>
             </div>
           </div>
@@ -171,20 +173,20 @@ export default function MembershipPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <p className="text-white font-medium">Payment Submitted</p>
+              <p className="text-white font-medium">{tr("Payment Submitted")}</p>
               <p className="text-white/60 text-sm mt-2">
-                Admin will verify your payment within 24 hours.
+                {tr("Admin will verify your payment within 24 hours.")}
               </p>
             </div>
           ) : (
             <>
               {/* Payment Instructions */}
               <div className="bg-blue-500/10 rounded-xl p-4 mb-6 border border-blue-500/20">
-                <h3 className="text-blue-400 font-medium mb-2">Payment Instructions</h3>
+                <h3 className="text-blue-400 font-medium mb-2">{tr("Payment Instructions")}</h3>
                 <p className="text-white/80 text-sm mb-3">
-                  Send exactly <strong className="text-white">155 π</strong> using the <strong className="text-white">Pay with Pi</strong> button below.
+                  Send exactly <strong className="text-white">155 π</strong> {tr("using the")} <strong className="text-white">{tr("Pay with Pi")}</strong> button below.
                 </p>
-                <p className="text-white/80 text-sm mb-2">With memo:</p>
+                <p className="text-white/80 text-sm mb-2">{tr("With memo:")}</p>
                 <div className="bg-black/30 rounded-lg p-3">
                   <span className="text-white font-mono text-sm">{memo}</span>
                 </div>
@@ -199,14 +201,14 @@ export default function MembershipPage() {
                 {paymentProcessing ? (
                   <>
                     <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                    Processing...
+                    {tr("Processing...")}
                   </>
                 ) : (
                   <>
                     <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
                     </svg>
-                    Pay with Pi
+                    {tr("Pay with Pi")}
                   </>
                 )}
               </button>
@@ -216,7 +218,7 @@ export default function MembershipPage() {
                   <div className="w-full border-t border-white/20"></div>
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-white/10 text-white/60 rounded">Or submit manually</span>
+                  <span className="px-2 bg-white/10 text-white/60 rounded">{tr("Or submit manually")}</span>
                 </div>
               </div>
 
@@ -228,14 +230,14 @@ export default function MembershipPage() {
                     type="text"
                     value={txid}
                     onChange={(e) => setTxid(e.target.value)}
-                    placeholder="Enter transaction ID"
+                    placeholder={tr("Enter transaction ID")}
                     className="w-full bg-black/20 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-white/40 focus:outline-none focus:border-blue-500"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-white/60 text-sm mb-2">Memo Used</label>
+                  <label className="block text-white/60 text-sm mb-2">{tr("Memo Used")}</label>
                   <input
                     type="text"
                     value={memo}
@@ -249,7 +251,7 @@ export default function MembershipPage() {
                   disabled={submitting || !txid}
                   className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-xl transition-all disabled:opacity-50"
                 >
-                  {submitting ? "Submitting..." : "Submit Payment"}
+                  {submitting ? tr("Submitting...") : tr("Submit Payment")}
                 </button>
               </form>
             </>
@@ -259,7 +261,7 @@ export default function MembershipPage() {
             href="/dashboard"
             className="block text-center text-white/60 hover:text-white mt-6 text-sm"
           >
-            Back to Dashboard
+            {tr("Back to Dashboard")}
           </Link>
         </div>
       </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -69,7 +71,7 @@ export default function PaymentPage() {
 
       setUser(userData);
     } else {
-      setError("Please login first");
+      setError(tr("Please login first"));
       setLoading(false);
     }
   };
@@ -84,7 +86,7 @@ export default function PaymentPage() {
         .single();
 
       if (taskError || !taskData) {
-        setError("Task not found");
+        setError(tr("Task not found"));
         setLoading(false);
         return;
       }
@@ -94,7 +96,7 @@ export default function PaymentPage() {
 
       // Verify user is the task poster
       if (taskData.poster_id !== user.id) {
-        setError("Only the task poster can make payments");
+        setError(tr("Only the task poster can make payments"));
         setLoading(false);
         return;
       }
@@ -144,7 +146,7 @@ export default function PaymentPage() {
       setLoading(false);
     } catch (err) {
       console.error("Error loading task:", err);
-      setError("Failed to load task details");
+      setError(tr("Failed to load task details"));
       setLoading(false);
     }
   };
@@ -154,7 +156,7 @@ export default function PaymentPage() {
       <div className="min-h-screen glass-dark flex items-center justify-center">
         <div className="glass-card p-8">
           <div className="glass-loading mx-auto mb-4"></div>
-          <p className="glass-text-accent">Loading payment details...</p>
+          <p className="glass-text-accent">{tr("Loading payment details...")}</p>
         </div>
       </div>
     );
@@ -165,10 +167,10 @@ export default function PaymentPage() {
       <div className="min-h-screen glass-dark flex items-center justify-center">
         <div className="glass-card p-8 max-w-md">
           <div className="text-4xl mb-4 text-center">⚠️</div>
-          <h2 className="text-xl font-bold text-red-400 mb-4 text-center">Error</h2>
+          <h2 className="text-xl font-bold text-red-400 mb-4 text-center">{tr("Error")}</h2>
           <p className="glass-text mb-6">{error}</p>
           <Link href={returnUrl as any} className="glass-button glass-button-primary w-full block text-center">
-            Go Back
+            {tr("Go Back")}
           </Link>
         </div>
       </div>
@@ -181,7 +183,7 @@ export default function PaymentPage() {
       <div className="glass-nav sticky top-0 z-50 p-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <BackButton href={returnUrl} label="Back" />
-          <h1 className="text-lg font-bold">Payment Details</h1>
+          <h1 className="text-lg font-bold">{tr("Payment Details")}</h1>
           <div className="w-8"></div>
         </div>
       </div>
@@ -190,20 +192,20 @@ export default function PaymentPage() {
 
         {/* Task & Freelancer Info */}
         <div className="glass-card p-5 mb-4">
-          <h2 className="text-base font-semibold glass-text-accent mb-3">Payment Summary</h2>
+          <h2 className="text-base font-semibold glass-text-accent mb-3">{tr("Payment Summary")}</h2>
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <span className="glass-text-muted text-sm">Task</span>
+              <span className="glass-text-muted text-sm">{tr("Task")}</span>
               <span className="glass-text text-sm text-right max-w-[60%]">{task?.title}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="glass-text-muted text-sm">To</span>
+              <span className="glass-text-muted text-sm">{tr("To")}</span>
               <span className="glass-text text-sm font-semibold">
                 {freelancer?.freelancer_username || freelancer?.username || "Unknown"}
               </span>
             </div>
             <div className="flex justify-between items-center border-t border-white/10 pt-3">
-              <span className="glass-text-muted text-sm">Amount to Send</span>
+              <span className="glass-text-muted text-sm">{tr("Amount to Send")}</span>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -222,8 +224,8 @@ export default function PaymentPage() {
 
         {/* Freelancer Wallet Address — secure, visible only to this tasker */}
         <div className="glass-card p-5 mb-4">
-          <h2 className="text-base font-semibold glass-text-accent mb-1">Freelancer Wallet Address</h2>
-          <p className="text-xs glass-text-muted mb-3">Copy this address and use it in your Pi Wallet to send payment.</p>
+          <h2 className="text-base font-semibold glass-text-accent mb-1">{tr("Freelancer Wallet Address")}</h2>
+          <p className="text-xs glass-text-muted mb-3">{tr("Copy this address and use it in your Pi Wallet to send payment.")}</p>
 
           {walletAddress ? (
             <div className="space-y-3">
@@ -237,7 +239,7 @@ export default function PaymentPage() {
                   onClick={() => setWalletRevealed((v) => !v)}
                   className="text-xs glass-text-muted whitespace-nowrap"
                 >
-                  {walletRevealed ? "Hide" : "Show"}
+                  {walletRevealed ? tr("Hide") : tr("Show")}
                 </button>
               </div>
               <button
@@ -254,7 +256,7 @@ export default function PaymentPage() {
           ) : (
             <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3">
               <p className="text-yellow-400 text-sm">
-                ⚠️ Freelancer has not saved a wallet address yet. Ask them to open their profile in YASA Tasker and add their Pi wallet address under “Payment Information”.
+                {tr("⚠️ Freelancer has not saved a wallet address yet. Ask them to open their profile in YASA Tasker and add their Pi wallet address under “Payment Information”.")}
               </p>
             </div>
           )}
@@ -262,13 +264,13 @@ export default function PaymentPage() {
 
         {/* How to Pay Instructions */}
         <div className="glass-card p-5 mb-4">
-          <h2 className="text-base font-semibold glass-text-accent mb-3">How to Pay</h2>
+          <h2 className="text-base font-semibold glass-text-accent mb-3">{tr("How to Pay")}</h2>
           <ol className="space-y-2 text-sm glass-text-muted">
-            <li className="flex gap-2"><span className="text-yellow-400 font-bold">1.</span> Copy the wallet address above</li>
-            <li className="flex gap-2"><span className="text-yellow-400 font-bold">2.</span> Open your <strong className="glass-text">Pi Wallet</strong> app</li>
-            <li className="flex gap-2"><span className="text-yellow-400 font-bold">3.</span> Send <strong className="text-yellow-400">{taskAmount} π</strong> to the copied address</li>
-            <li className="flex gap-2"><span className="text-yellow-400 font-bold">4.</span> Come back to your Profile → Active Tasks</li>
-            <li className="flex gap-2"><span className="text-yellow-400 font-bold">5.</span> Click <strong className="glass-text">Complete</strong> and paste the Transaction ID to verify</li>
+            <li className="flex gap-2"><span className="text-yellow-400 font-bold">1.</span> {tr("Copy the wallet address above")}</li>
+            <li className="flex gap-2"><span className="text-yellow-400 font-bold">2.</span> {tr("Open your")} <strong className="glass-text">{tr("Pi Wallet")}</strong> {tr("app")}</li>
+            <li className="flex gap-2"><span className="text-yellow-400 font-bold">3.</span> {tr("Send")} <strong className="text-yellow-400">{taskAmount} π</strong> {tr("to the copied address")}</li>
+            <li className="flex gap-2"><span className="text-yellow-400 font-bold">4.</span> {tr("Come back to your Profile → Active Tasks")}</li>
+            <li className="flex gap-2"><span className="text-yellow-400 font-bold">5.</span> {tr("Click")} <strong className="glass-text">{tr("Complete")}</strong> {tr("and paste the Transaction ID to verify")}</li>
           </ol>
         </div>
 
@@ -282,11 +284,11 @@ export default function PaymentPage() {
           href={returnUrl as any}
           className="glass-button w-full text-center block py-3"
         >
-          ← Back to Chat
+          {tr("← Back to Chat")}
         </Link>
 
         <p className="text-center text-xs glass-text-muted mt-4">
-          Payment is verified on the Pi Network Mainnet blockchain.
+          {tr("Payment is verified on the Pi Network Mainnet blockchain.")}
         </p>
       </div>
     </div>

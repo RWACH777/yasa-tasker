@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -793,7 +795,7 @@ export default function ChatPage() {
 
     // Ensure we have a valid task_id
     if (!taskId) {
-      notify("You can chat here once the tasker approves an application for this task.", "info");
+      notify(tr("You can chat here once the tasker approves an application for this task."), "info");
       return;
     }
 
@@ -828,7 +830,7 @@ export default function ChatPage() {
     if (error) {
       const errorMsg = `❌ Failed to send message: ${error.message}`;
       setError(errorMsg);
-      notify("Your message didn't send. Please try again.", "error", error);
+      notify(tr("Your message didn't send. Please try again."), "error", error);
       // Remove optimistic message on error
       setMessages((prev) => prev.filter((m) => m.id !== optimisticMessage.id));
     } else if (data && data[0]) {
@@ -849,7 +851,7 @@ export default function ChatPage() {
 
     // Check file size before upload
     if (file.size > MAX_FILE_SIZE) {
-      setError("❌ File too large. Maximum 5MB allowed.");
+      setError(tr("❌ File too large. Maximum 5MB allowed."));
       return;
     }
 
@@ -869,7 +871,7 @@ export default function ChatPage() {
     if (!filePreview || !user?.id || !otherUserId) return;
 
     setUploading(true);
-    setError("⏳ Uploading file...");
+    setError(tr("⏳ Uploading file..."));
     
     try {
       // Convert data URL back to file blob
@@ -940,7 +942,7 @@ export default function ChatPage() {
         if (permErr.name === "NotAllowedError" || permErr.name === "PermissionDeniedError") {
           setError("🎙️ Microphone permission denied.\n\n📱 Pi Browser:\n1. Try recording again - browser will ask for permission\n2. Click 'Allow' when prompted\n3. If no prompt appears, check if microphone is enabled on your device\n\n💻 Desktop: Check browser settings and refresh");
         } else if (permErr.name === "NotFoundError") {
-          setError("🎙️ No microphone found. Please connect a microphone and refresh the page.");
+          setError(tr("🎙️ No microphone found. Please connect a microphone and refresh the page."));
         } else {
           setError(`🎙️ Microphone error: ${permErr.message}\n\nTry refreshing the page and recording again.`);
         }
@@ -979,13 +981,13 @@ export default function ChatPage() {
       };
 
       mediaRecorder.start();
-      setError("🎙️ Recording... Click again to stop");
+      setError(tr("🎙️ Recording... Click again to stop"));
       
       // Auto-stop after 60 seconds
       setTimeout(() => {
         if (mediaRecorder.state === "recording") {
           mediaRecorder.stop();
-          setError("✅ Recording stopped (60 second limit reached)");
+          setError(tr("✅ Recording stopped (60 second limit reached)"));
         }
       }, 60000);
     } catch (err) {
@@ -1038,7 +1040,7 @@ export default function ChatPage() {
 
       if (taskError) {
         console.error("❌ Error fetching task:", taskError);
-        setError("Failed to fetch task");
+        setError(tr("Failed to fetch task"));
         setRatingLoading(false);
         return;
       }
@@ -1094,7 +1096,7 @@ export default function ChatPage() {
 
       if (ratingError) {
         console.error("❌ Rating error:", ratingError);
-        setError("Failed to submit rating: " + ratingError.message);
+        setError(tr("Failed to submit rating: ") + ratingError.message);
         setRatingLoading(false);
         return;
       }
@@ -1163,7 +1165,7 @@ export default function ChatPage() {
       console.log("✅ Rating submitted and modal closed");
       askForFeedback(taskId);
     } catch (err) {
-      setError("Error submitting rating");
+      setError(tr("Error submitting rating"));
     } finally {
       setRatingLoading(false);
     }
@@ -1209,14 +1211,14 @@ export default function ChatPage() {
       console.error("Payment failed:", err);
       setShowPaymentModal(false);
       setPaymentDetails(null);
-      notify(err?.cancelled ? "Payment cancelled." : "The payment didn't go through. Please try again.", err?.cancelled ? "info" : "error", err);
+      notify(err?.cancelled ? tr("Payment cancelled.") : tr("The payment didn't go through. Please try again."), err?.cancelled ? "info" : "error", err);
     }
   };
 
   if (loading || !user) {
     return (
       <div className="app-background min-h-screen text-white flex items-center justify-center">
-        <p className="glass-text">Loading chat...</p>
+        <p className="glass-text">{tr("Loading chat...")}</p>
       </div>
     );
   }
@@ -1242,7 +1244,7 @@ export default function ChatPage() {
       <div className="sticky top-0 z-10 glass-nav border-b border-white/20 p-3 md:p-4">
         <div className="flex justify-between items-center w-full gap-2">
           <div className="flex items-center gap-3 min-w-0">
-            <Link href="/messages" className="icon-btn shrink-0" aria-label="Back to messages" title="Back to messages">
+            <Link href="/messages" className="icon-btn shrink-0" aria-label={tr("Back to messages")} title={tr("Back to messages")}>
               <ChevronLeft size={20} />
             </Link>
             {otherUser ? (
@@ -1267,16 +1269,16 @@ export default function ChatPage() {
                       className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                         otherUserOnline ? "glass-status-online" : "glass-status-offline"
                       }`}
-                      title={otherUserOnline ? "Online" : "Offline"}
+                      title={otherUserOnline ? tr("Online") : tr("Offline")}
                     />
                   </div>
                   <p className="text-xs glass-text-muted">
-                    {otherUserOnline ? "Online" : "Offline"}
+                    {otherUserOnline ? tr("Online") : tr("Offline")}
                   </p>
                 </div>
               </>
             ) : (
-              <div className="glass-text-muted">Loading user...</div>
+              <div className="glass-text-muted">{tr("Loading user...")}</div>
             )}
           </div>
           <div className="flex gap-2 items-center flex-wrap justify-end">
@@ -1284,20 +1286,20 @@ export default function ChatPage() {
               <button
                 onClick={async () => {
                   if (!task || !otherUser) {
-                    notify("Still loading the task details. Please try again in a moment.", "info");
+                    notify(tr("Still loading the task details. Please try again in a moment."), "info");
                     return;
                   }
 
                   const amount = task?.budget || task?.price || 0;
                   if (amount <= 0) {
-                    notify("This task has no budget set, so it can't be paid yet.", "error");
+                    notify(tr("This task has no budget set, so it can't be paid yet."), "error");
                     return;
                   }
 
                   router.push(`/payment?task=${taskId}&return=/chat?user=${otherUserId}%26task=${taskId}`);
                 }}
                 className="chat-action chat-action-primary"
-                title="View payment details for this task"
+                title={tr("View payment details for this task")}
               >
                 <Wallet size={15} /> Pay
               </button>
@@ -1306,7 +1308,7 @@ export default function ChatPage() {
             {taskId && taskStatus === "payment_confirmed" && 
              String(user?.id) !== String(taskPosterId) && (
               <div className="flex flex-col gap-2">
-                <span className="text-xs text-white/70">Payment sent by tasker. Have you received it?</span>
+                <span className="text-xs text-white/70">{tr("Payment sent by tasker. Have you received it?")}</span>
                 <div className="flex gap-2">
                   <button
                     onClick={async () => {
@@ -1329,7 +1331,7 @@ export default function ChatPage() {
                         router.push(`/rate?task=${taskId}&user=${taskPosterId}&role=freelancer`);
                       } catch (err) {
                         console.error("Error confirming receipt:", err);
-                        notify("We couldn't confirm that right now. Please try again.", "error", err);
+                        notify(tr("We couldn't confirm that right now. Please try again."), "error", err);
                       }
                     }}
                     className="chat-action chat-action-primary"
@@ -1346,7 +1348,7 @@ export default function ChatPage() {
                         .single();
 
                       if (!txData) {
-                        notify("We couldn't find the payment record for this task. Please contact support.", "error");
+                        notify(tr("We couldn't find the payment record for this task. Please contact support."), "error");
                         return;
                       }
 
@@ -1366,7 +1368,7 @@ export default function ChatPage() {
 
                       if (error) {
                         console.error("Failed to create dispute:", error);
-                        notify("We couldn't send your report. Please try again.", "error", error);
+                        notify(tr("We couldn't send your report. Please try again."), "error", error);
                         return;
                       }
 
@@ -1376,7 +1378,7 @@ export default function ChatPage() {
                         .update({ status: "payout_disputed" })
                         .eq("id", taskId);
 
-                      notify("Thanks — we've flagged this payment and an admin will look into it.", "success");
+                      notify(tr("Thanks — we've flagged this payment and an admin will look into it."), "success");
                     }}
                     className="chat-action chat-action-danger"
                   >
@@ -1391,9 +1393,9 @@ export default function ChatPage() {
                 onClick={() => setShowRatingModal(true)}
                 disabled={hasRatedThisTask}
                 className={`chat-action ${hasRatedThisTask ? "" : "chat-action-primary"}`}
-                title={hasRatedThisTask ? "You have already rated this task" : "Rate this task and comment"}
+                title={hasRatedThisTask ? tr("You have already rated this task") : tr("Rate this task and comment")}
               >
-                <Star size={15} /> {hasRatedThisTask ? "Rated" : "Rate"}
+                <Star size={15} /> {hasRatedThisTask ? tr("Rated") : tr("Rate")}
               </button>
             )}
             
@@ -1416,7 +1418,7 @@ export default function ChatPage() {
         <div className="max-w-2xl mx-auto space-y-3">
           {messages.length === 0 ? (
             <div className="flex items-center justify-center h-full">
-              <p className="glass-text-muted" style={{ wordBreak: 'break-word' }}>No messages yet. Start the conversation!</p>
+              <p className="glass-text-muted" style={{ wordBreak: 'break-word' }}>{tr("No messages yet. Start the conversation!")}</p>
             </div>
           ) : (
             messages.map((msg) => (
@@ -1448,7 +1450,7 @@ export default function ChatPage() {
                             deleteMessage(msg.id);
                           }}
                           className="chat-action chat-action-danger"
-                          title="Delete message"
+                          title={tr("Delete message")}
                         >
                           Delete
                         </button>
@@ -1457,13 +1459,13 @@ export default function ChatPage() {
                   )}
                   {msg.reply_to_id && messages.find(m => m.id === msg.reply_to_id) && (
                     <div className="text-xs glass-panel rounded p-2 mb-2 border-l-2 border-blue-400">
-                      <p className="font-semibold glass-text-accent">Replying to:</p>
+                      <p className="font-semibold glass-text-accent">{tr("Replying to:")}</p>
                       <p className="glass-text-muted truncate">{(messages.find(m => m.id === msg.reply_to_id)?.content || messages.find(m => m.id === msg.reply_to_id)?.text)}</p>
                     </div>
                   )}
                   {replyingTo?.id === msg.id && (
                     <div className="text-xs glass-panel rounded p-1 mb-2 border-l-2 border-yellow-400">
-                      <p className="font-semibold text-yellow-300">Replying to:</p>
+                      <p className="font-semibold text-yellow-300">{tr("Replying to:")}</p>
                       <p className="glass-text-muted truncate">{replyingTo.content || replyingTo.text}</p>
                     </div>
                   )}
@@ -1496,12 +1498,12 @@ export default function ChatPage() {
                             rel="noopener noreferrer"
                             className="absolute bottom-2 right-2 p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white opacity-100 transition flex items-center gap-1"
                             onClick={(e) => e.stopPropagation()}
-                            title="Download image"
+                            title={tr("Download image")}
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                             </svg>
-                            <span className="text-xs">Download</span>
+                            <span className="text-xs">{tr("Download")}</span>
                           </a>
                         </div>
                       ) : msg.file_url?.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|zip|rar|mp3|mp4|mov|avi)$/i) ? (
@@ -1523,7 +1525,7 @@ export default function ChatPage() {
                           rel="noopener noreferrer"
                           className="text-xs block break-all text-left glass-text-accent hover:underline flex items-center gap-1"
                         >
-                          📎 Open File
+                          {tr("📎 Open File")}
                         </a>
                       )}
                     </div>
@@ -1567,7 +1569,7 @@ export default function ChatPage() {
             <button
               onClick={() => setFilePreview(null)}
               className="chat-action"
-              title="Cancel"
+              title={tr("Cancel")}
             >
               Cancel
             </button>
@@ -1582,7 +1584,7 @@ export default function ChatPage() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
                   </svg>
-                  Uploading...
+                  {tr("Uploading...")}
                 </>
               ) : (
                 "Send"
@@ -1598,13 +1600,13 @@ export default function ChatPage() {
         {replyingTo && (
           <div className="mb-2 glass-message-sent border-l-4 border-blue-400 rounded p-2 flex justify-between items-center">
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold glass-text-accent">Replying to:</p>
+              <p className="text-xs font-semibold glass-text-accent">{tr("Replying to:")}</p>
               <p className="text-sm glass-text truncate">{replyingTo.content || replyingTo.text}</p>
             </div>
             <button
               onClick={() => setReplyingTo(null)}
               className="ml-2 glass-close text-xs font-semibold"
-              title="Cancel reply"
+              title={tr("Cancel reply")}
             >
               ✕
             </button>
@@ -1612,7 +1614,7 @@ export default function ChatPage() {
         )}
         <div className="w-full max-w-3xl mx-auto flex gap-2 items-center">
           {/* Attach */}
-          <label className="icon-btn shrink-0 cursor-pointer" title="Attach a file" aria-label="Attach a file">
+          <label className="icon-btn shrink-0 cursor-pointer" title={tr("Attach a file")} aria-label={tr("Attach a file")}>
             <Paperclip size={18} />
             <input
               type="file"
@@ -1627,7 +1629,7 @@ export default function ChatPage() {
           <div className="flex-1 relative z-20">
             <input
               type="text"
-              placeholder="Type a message..."
+              placeholder={tr("Type a message...")}
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               onKeyPress={(e) => {
@@ -1645,8 +1647,8 @@ export default function ChatPage() {
             onClick={() => sendMessage()}
             disabled={uploading || !newMessage.trim()}
             className="shrink-0 h-10 w-10 rounded-xl flex items-center justify-center bg-white text-black hover:bg-white/90 disabled:opacity-40 disabled:cursor-not-allowed transition"
-            title="Send message"
-            aria-label="Send message"
+            title={tr("Send message")}
+            aria-label={tr("Send message")}
           >
             {/* Telegram send icon */}
             <svg className="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24">
@@ -1663,7 +1665,7 @@ export default function ChatPage() {
             <button
               onClick={() => setMediaView(null)}
               className="absolute top-4 left-4 z-[60] back-btn"
-              title="Back to chat"
+              title={tr("Back to chat")}
             >
               <ChevronLeft size={18} className="-ml-1" /> Chat
             </button>
@@ -1671,7 +1673,7 @@ export default function ChatPage() {
               <iframe
                 src={mediaView.url}
                 className="w-full h-full glass-modal"
-                title="PDF Viewer"
+                title={tr("PDF Viewer")}
               />
             ) : (
               <img
@@ -1697,18 +1699,18 @@ export default function ChatPage() {
       {showPaymentModal && paymentDetails && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 max-w-md w-full">
-            <h2 className="text-xl font-bold text-white mb-4">Complete Your Payment in Pi</h2>
+            <h2 className="text-xl font-bold text-white mb-4">{tr("Complete Your Payment in Pi")}</h2>
             <p className="text-white/80 mb-4">
-              You will be redirected to Pi&apos;s payment screen. Please enter these details manually:
+              {tr("You will be redirected to Pi's payment screen. Please enter these details manually:")}
             </p>
 
             <div className="bg-black/20 rounded-xl p-4 mb-4 space-y-3">
               <div className="flex justify-between">
-                <span className="text-white/60">Freelancer:</span>
+                <span className="text-white/60">{tr("Freelancer:")}</span>
                 <span className="text-white font-medium">{paymentDetails.recipientUsername}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-white/60">Amount:</span>
+                <span className="text-white/60">{tr("Amount:")}</span>
                 <span className="text-white font-medium">{paymentDetails.amount} π</span>
               </div>
               <div className="flex flex-col gap-1">
@@ -1731,7 +1733,7 @@ export default function ChatPage() {
                 onClick={proceedWithPayment}
                 className="flex-1 bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-4 rounded-xl transition-all"
               >
-                Proceed to Payment
+                {tr("Proceed to Payment")}
               </button>
             </div>
           </div>

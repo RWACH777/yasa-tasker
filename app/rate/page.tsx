@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -53,7 +55,7 @@ export default function RatePage() {
         setUser(currentUser);
 
         if (!taskId || !userId) {
-          setError("Missing task or user information");
+          setError(tr("Missing task or user information"));
           setLoading(false);
           return;
         }
@@ -66,7 +68,7 @@ export default function RatePage() {
           .single();
 
         if (otherError || !otherUserData) {
-          setError("Could not find user to rate");
+          setError(tr("Could not find user to rate"));
           setLoading(false);
           return;
         }
@@ -95,7 +97,7 @@ export default function RatePage() {
         setShowModal(true);
         setLoading(false);
       } catch (err: unknown) {
-        setError("Error loading page: " + getErrorMessage(err));
+        setError(tr("Error loading page: ") + getErrorMessage(err));
         setLoading(false);
       }
     };
@@ -147,16 +149,16 @@ export default function RatePage() {
       // Redirect based on role
       if (role === "tasker") {
         // Tasker rated freelancer, go back to dashboard
-        notify("Thanks for your rating! It helps the community.", "success");
+        notify(tr("Thanks for your rating! It helps the community."), "success");
         router.push("/dashboard");
       } else {
         // Freelancer rated tasker, go back to chat
-        notify("Thanks for your rating! It helps the community.", "success");
+        notify(tr("Thanks for your rating! It helps the community."), "success");
         router.push(`/chat?task=${taskId}&user=${otherUser.id}`);
       }
     } catch (err: unknown) {
       setSubmitting(false);
-      notify("Your rating didn't save. Please try again.", "error", getErrorMessage(err));
+      notify(tr("Your rating didn't save. Please try again."), "error", getErrorMessage(err));
     }
   };
 
@@ -172,7 +174,7 @@ export default function RatePage() {
     return (
       <div className="app-background min-h-screen text-white flex items-center justify-center">
         <div className="glass-card p-8">
-          <p className="glass-text text-lg">Loading...</p>
+          <p className="glass-text text-lg">{tr("Loading...")}</p>
         </div>
       </div>
     );
@@ -182,13 +184,13 @@ export default function RatePage() {
     return (
       <div className="app-background min-h-screen text-white flex items-center justify-center">
         <div className="glass-card p-8 max-w-md">
-          <h1 className="text-2xl font-bold text-red-400 mb-4">Error</h1>
+          <h1 className="text-2xl font-bold text-red-400 mb-4">{tr("Error")}</h1>
           <p className="glass-text mb-6">{error}</p>
           <button
             onClick={() => router.push("/dashboard")}
             className="glass-button glass-button-primary w-full"
           >
-            Go to Dashboard
+            {tr("Go to Dashboard")}
           </button>
         </div>
       </div>

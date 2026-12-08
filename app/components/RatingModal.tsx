@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect } from "react";
 
 interface RatingModalProps {
@@ -40,7 +42,7 @@ export default function RatingModal({
     <div className="fixed inset-0 glass-overlay flex items-center justify-center z-50 p-4">
       <div className="w-full max-w-md glass-modal p-6">
         <h2 className="text-2xl font-bold mb-4 glass-text">Rate {otherUserName}</h2>
-        <p className="glass-text-muted text-sm mb-6">How was your experience working together?</p>
+        <p className="glass-text-muted text-sm mb-6">{tr("How was your experience working together?")}</p>
 
         {/* Star Rating */}
         <div className="flex justify-center gap-2 mb-6">
@@ -60,9 +62,9 @@ export default function RatingModal({
 
         {/* Comment */}
         <div className="mb-6">
-          <label className="text-xs glass-text-muted block mb-2">Optional Comment</label>
+          <label className="text-xs glass-text-muted block mb-2">{tr("Optional Comment")}</label>
           <textarea
-            placeholder="Share your feedback (optional)"
+            placeholder={tr("Share your feedback (optional)")}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             className="w-full glass-input px-4 py-2 text-sm"
@@ -84,7 +86,7 @@ export default function RatingModal({
             disabled={loading}
             className="flex-1 glass-button glass-button-primary px-4 py-2 text-sm font-semibold disabled:opacity-50"
           >
-            {loading ? "Submitting..." : "Submit Rating"}
+            {loading ? tr("Submitting...") : tr("Submit Rating")}
           </button>
         </div>
       </div>

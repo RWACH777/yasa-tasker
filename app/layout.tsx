@@ -7,6 +7,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Script from "next/script";
 import Toaster from "@/app/components/Toaster";
 import FeedbackPrompt from "@/app/components/FeedbackPrompt";
+import { LanguageProvider, tr } from "@/lib/i18n";
 
 // --- Auth wrapper to protect routes ---
 function AuthWrapper({ children }: { children: React.ReactNode }) {
@@ -45,7 +46,7 @@ useEffect(() => {
   if (!loaded) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-950 text-gray-300">
-        Loading...
+        {tr("Loading...")}
       </div>
     );
   }
@@ -77,11 +78,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
 
         {/* ✅ Global user context and auth protection */}
+        <LanguageProvider>
         <UserProvider>
           <AuthWrapper>{children}</AuthWrapper>
         </UserProvider>
         <Toaster />
         <FeedbackPrompt />
+        </LanguageProvider>
       </body>
     </html>
   );

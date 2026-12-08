@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -77,7 +79,7 @@ export default function RatingPage() {
 
       setUser(profile || { id: session.user.id });
     } else {
-      setError("Please login first");
+      setError(tr("Please login first"));
       setLoading(false);
     }
   };
@@ -92,7 +94,7 @@ export default function RatingPage() {
         .single();
 
       if (taskError || !taskData) {
-        setError("Task not found");
+        setError(tr("Task not found"));
         setLoading(false);
         return;
       }
@@ -120,7 +122,7 @@ export default function RatingPage() {
       const isFreelancer = user.id === assigneeId;
 
       if (!isTasker && !isFreelancer) {
-        setError("You are not authorized to rate this task");
+        setError(tr("You are not authorized to rate this task"));
         setLoading(false);
         return;
       }
@@ -134,7 +136,7 @@ export default function RatingPage() {
       }
 
       if (!otherUserId) {
-        setError("Cannot rate - other party not assigned");
+        setError(tr("Cannot rate - other party not assigned"));
         setLoading(false);
         return;
       }
@@ -168,19 +170,19 @@ export default function RatingPage() {
       setLoading(false);
     } catch (err) {
       console.error("Error loading data:", err);
-      setError("Failed to load rating data");
+      setError(tr("Failed to load rating data"));
       setLoading(false);
     }
   };
 
   const handleSubmitRating = async () => {
     if (!task || !user || !otherUser) {
-      setError("Missing required information");
+      setError(tr("Missing required information"));
       return;
     }
 
     if (!comment.trim()) {
-      setError("Please provide a comment");
+      setError(tr("Please provide a comment"));
       return;
     }
 
@@ -317,7 +319,7 @@ export default function RatingPage() {
       <div className="min-h-screen app-background flex items-center justify-center">
         <div className="glass-card p-8">
           <div className="glass-loading mx-auto mb-4"></div>
-          <p className="glass-text-accent">Loading rating details...</p>
+          <p className="glass-text-accent">{tr("Loading rating details...")}</p>
         </div>
       </div>
     );
@@ -328,10 +330,10 @@ export default function RatingPage() {
       <div className="min-h-screen app-background flex items-center justify-center">
         <div className="glass-card p-8 max-w-md">
           <div className="text-4xl mb-4 text-center">⚠️</div>
-          <h2 className="text-xl font-bold text-red-400 mb-4 text-center">Error</h2>
+          <h2 className="text-xl font-bold text-red-400 mb-4 text-center">{tr("Error")}</h2>
           <p className="glass-text mb-6">{error}</p>
           <Link href="/dashboard" className="glass-button glass-button-primary w-full block text-center">
-            Go to Dashboard
+            {tr("Go to Dashboard")}
           </Link>
         </div>
       </div>
@@ -344,7 +346,7 @@ export default function RatingPage() {
       <div className="glass-nav sticky top-0 z-50 p-4">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <BackButton href="/dashboard" />
-          <h1 className="text-lg font-bold">Rate {role === "tasker" ? "Freelancer" : "Tasker"}</h1>
+          <h1 className="text-lg font-bold">{role === "tasker" ? tr("Rate Freelancer") : tr("Rate Tasker")}</h1>
           <div className="w-8"></div>
         </div>
       </div>
@@ -352,14 +354,14 @@ export default function RatingPage() {
       <div className="max-w-lg mx-auto p-4 pt-8">
         {/* Task Summary */}
         <div className="glass-card p-6 mb-6">
-          <h2 className="text-sm glass-text-accent mb-2">Task</h2>
+          <h2 className="text-sm glass-text-accent mb-2">{tr("Task")}</h2>
           <p className="text-lg font-semibold glass-text mb-4">{task?.title}</p>
           <div className="flex justify-between text-sm">
-            <span className="glass-text-muted">Budget:</span>
+            <span className="glass-text-muted">{tr("Budget:")}</span>
             <span className="glass-text">{task?.budget} π</span>
           </div>
           <div className="flex justify-between text-sm mt-2">
-            <span className="glass-text-muted">{role === "tasker" ? "Freelancer:" : "Tasker:"}</span>
+            <span className="glass-text-muted">{role === "tasker" ? tr("Freelancer:") : tr("Tasker:")}</span>
             <span className="glass-text">
               {otherUser?.freelancer_username || otherUser?.username || "Unknown"}
             </span>
@@ -369,7 +371,7 @@ export default function RatingPage() {
         {/* Rating Form */}
         <div className="glass-card p-6 mb-6">
           <h2 className="text-lg font-semibold glass-text-accent mb-6 text-center">
-            {hasRated ? "Your Rating" : `Rate ${role === "tasker" ? "Freelancer" : "Tasker"}`}
+            {hasRated ? tr("Your Rating") : role === "tasker" ? tr("Rate Freelancer") : tr("Rate Tasker")}
           </h2>
 
           {/* Star Rating */}
@@ -387,7 +389,7 @@ export default function RatingPage() {
           {/* Comment Field */}
           <div className="mb-6">
             <label className="block glass-text-accent text-sm mb-2">
-              {hasRated ? "Your Comment" : "Write a comment"}
+              {hasRated ? tr("Your Comment") : tr("Write a comment")}
             </label>
             <textarea
               value={comment}
@@ -408,8 +410,8 @@ export default function RatingPage() {
           {/* Success Message */}
           {success && (
             <div className="mb-4 p-3 rounded-lg bg-green-500/10 border border-green-500/30 text-center">
-              <p className="text-green-400 text-sm font-semibold">✅ Rating submitted successfully!</p>
-              <p className="text-green-400/70 text-xs mt-1">Redirecting to dashboard...</p>
+              <p className="text-green-400 text-sm font-semibold">{tr("✅ Rating submitted successfully!")}</p>
+              <p className="text-green-400/70 text-xs mt-1">{tr("Redirecting to dashboard...")}</p>
             </div>
           )}
 
@@ -423,7 +425,7 @@ export default function RatingPage() {
               {submitting ? (
                 <span className="flex items-center justify-center gap-2">
                   <span className="glass-loading w-5 h-5"></span>
-                  Submitting...
+                  {tr("Submitting...")}
                 </span>
               ) : (
                 "Submit Rating"
@@ -441,7 +443,7 @@ export default function RatingPage() {
                 href="/dashboard"
                 className="glass-button glass-button-primary w-full block"
               >
-                Go to Dashboard
+                {tr("Go to Dashboard")}
               </Link>
             </div>
           )}
@@ -450,9 +452,9 @@ export default function RatingPage() {
         {/* Info Box */}
         <div className="glass-card p-4 border-white/5">
           <p className="text-xs glass-text-muted text-center">
-            Ratings help build trust in the Yasa Tasker community.
+            {tr("Ratings help build trust in the Yasa Tasker community.")}
             <br />
-            Both parties must rate before the task is fully completed.
+            {tr("Both parties must rate before the task is fully completed.")}
           </p>
         </div>
       </div>

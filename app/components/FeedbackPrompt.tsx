@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
@@ -61,7 +63,7 @@ export default function FeedbackPrompt() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
-        notify("Please sign in again to send feedback.", "error");
+        notify(tr("Please sign in again to send feedback."), "error");
         return;
       }
       const res = await fetch("/api/feedback", {
@@ -74,10 +76,10 @@ export default function FeedbackPrompt() {
         notify(json.error || "We couldn't send your feedback. Please try again.", "error");
         return;
       }
-      notify("Thank you! Your feedback helps us make YASA better.", "success");
+      notify(tr("Thank you! Your feedback helps us make YASA better."), "success");
       close();
     } catch (err) {
-      notify("We couldn't send your feedback. Please try again.", "error", err);
+      notify(tr("We couldn't send your feedback. Please try again."), "error", err);
     } finally {
       setSending(false);
     }
@@ -92,18 +94,18 @@ export default function FeedbackPrompt() {
     <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/60 p-3" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
       <div className="w-full max-w-md glass-modal p-5 max-h-[90vh] overflow-y-auto text-white">
         <div className="flex items-start justify-between gap-3 mb-1">
-          <h2 id="feedback-title" className="text-lg font-semibold">How was your experience?</h2>
-          <button onClick={close} className="icon-btn shrink-0" aria-label="Close" title="Close">
+          <h2 id="feedback-title" className="text-lg font-semibold">{tr("How was your experience?")}</h2>
+          <button onClick={close} className="icon-btn shrink-0" aria-label={tr("Close")} title={tr("Close")}>
             <X size={18} />
           </button>
         </div>
         <p className="text-xs text-white/60 mb-5">
           A few quick questions. Your answers go only to the YASA team.{" "}
-          <a href="/privacy" className="underline underline-offset-2 text-white/75">Privacy Policy</a>
+          <a href="/privacy" className="underline underline-offset-2 text-white/75">{tr("Privacy Policy")}</a>
         </p>
 
         {/* 1. Overall */}
-        <p className="text-sm font-medium mb-2">Overall, how was using YASA for this task?</p>
+        <p className="text-sm font-medium mb-2">{tr("Overall, how was using YASA for this task?")}</p>
         <div className="grid grid-cols-5 gap-1.5 mb-5">
           {EXPERIENCE.map((o) => (
             <button
@@ -114,7 +116,7 @@ export default function FeedbackPrompt() {
               }`}
             >
               <span className="block text-base font-semibold">{o.value}</span>
-              <span className="block text-[10px] leading-tight">{o.label}</span>
+              <span className="block text-[10px] leading-tight">{tr(o.label)}</span>
             </button>
           ))}
         </div>
@@ -124,27 +126,27 @@ export default function FeedbackPrompt() {
         <div className="flex flex-wrap gap-2 mb-5">
           {WENT_WELL.map((w) => (
             <button key={w} onClick={() => toggle(w)} className={pill(wentWell.includes(w))}>
-              {w}
+              {tr(w)}
             </button>
           ))}
         </div>
 
         {/* 3. Improve */}
-        <p className="text-sm font-medium mb-2">What can we improve?</p>
+        <p className="text-sm font-medium mb-2">{tr("What can we improve?")}</p>
         <textarea
           value={improve}
           onChange={(e) => setImprove(e.target.value.slice(0, 1500))}
           rows={3}
-          placeholder="Tell us anything that was confusing, slow or missing…"
+          placeholder={tr("Tell us anything that was confusing, slow or missing…")}
           className="w-full glass-input px-3 py-2 text-sm mb-5 resize-none"
         />
 
         {/* 4. Recommend */}
-        <p className="text-sm font-medium mb-2">Would you recommend YASA to a friend?</p>
+        <p className="text-sm font-medium mb-2">{tr("Would you recommend YASA to a friend?")}</p>
         <div className="flex gap-2 mb-6">
           {RECOMMEND.map((r) => (
             <button key={r.value} onClick={() => setRecommend(r.value)} className={`${pill(recommend === r.value)} flex-1 py-2`}>
-              {r.label}
+              {tr(r.label)}
             </button>
           ))}
         </div>
@@ -154,7 +156,7 @@ export default function FeedbackPrompt() {
             Skip
           </button>
           <button onClick={send} disabled={!canSend || sending} className="chat-action chat-action-primary flex-1 justify-center disabled:opacity-40">
-            {sending ? "Sending…" : "Send feedback"}
+            {sending ? tr("Sending…") : tr("Send feedback")}
           </button>
         </div>
       </div>

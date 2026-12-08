@@ -1,5 +1,9 @@
 "use client";
 
+import { tr, LanguageSwitch } from "@/lib/i18n";
+import Tilt3D from "@/app/components/Tilt3D";
+import { Briefcase } from "lucide-react";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -209,7 +213,7 @@ export default function Home() {
       }
 
       // If not expired or is admin, proceed to dashboard
-      notify("Welcome, " + username + "!", "success");
+      notify(tr("Welcome, ") + username + "!", "success");
       router.push("/dashboard");
     } catch (err: any) {
       console.error(" Pi login error at step [" + step + "]:", err);
@@ -239,8 +243,14 @@ export default function Home() {
       {/* Light overlay for contrast */}
       <div className="absolute inset-0 bg-black/25" />
 
+      {/* Language */}
+      <div className="absolute z-20" style={{ top: "max(16px, env(safe-area-inset-top))", right: 16 }}>
+        <LanguageSwitch />
+      </div>
+
       {/* Main Glass Card - Pill/Capsule Shape (centred) */}
-      <div className="relative z-10 mx-4">
+      <div className="relative z-10 mx-4 landing-enter">
+        <Tilt3D className="landing-tilt" max={7}>
         <div
           className="flex flex-col items-center text-center px-8 py-10 md:px-12 md:py-14"
           style={{
@@ -255,8 +265,10 @@ export default function Home() {
           }}
         >
           {/* Circular Logo Image */}
+          <div className="logo-3d-wrap mb-6">
+          <span className="logo-ring" aria-hidden />
           <div 
-            className="mb-6 overflow-hidden"
+            className="overflow-hidden logo-3d"
             style={{
               width: "120px",
               height: "120px",
@@ -274,6 +286,7 @@ export default function Home() {
               priority
             />
           </div>
+          </div>
 
           {/* Text Content */}
           <div className="space-y-1">
@@ -285,7 +298,7 @@ export default function Home() {
                 textShadow: "0 1px 2px rgba(0,0,0,0.2)"
               }}
             >
-              Welcome to
+              {tr("Welcome to")}
             </p>
             
             {/* YASA TASKER - Large */}
@@ -297,7 +310,7 @@ export default function Home() {
                 letterSpacing: "0.05em"
               }}
             >
-              YASA TASKER
+              {tr("YASA TASKER")}
             </h1>
             
             {/* Post tasks */}
@@ -308,7 +321,7 @@ export default function Home() {
                 textShadow: "0 1px 3px rgba(0,0,0,0.2)"
               }}
             >
-              Post tasks
+              {tr("Post tasks")}
             </p>
             
             {/* Real time chat - minimal gap */}
@@ -320,7 +333,7 @@ export default function Home() {
                 marginTop: "2px"
               }}
             >
-              Real time chat
+              {tr("Real time chat")}
             </p>
             
             {/* future ready - minimal gap */}
@@ -332,7 +345,7 @@ export default function Home() {
                 marginTop: "2px"
               }}
             >
-              future ready
+              {tr("future ready")}
             </p>
           </div>
 
@@ -340,7 +353,7 @@ export default function Home() {
           {autoRedirecting ? (
             <div className="mt-4 flex flex-col items-center gap-2">
               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white"></div>
-              <span className="text-white/80 text-sm">Logging you in...</span>
+              <span className="text-white/80 text-sm">{tr("Logging you in...")}</span>
             </div>
           ) : (
             <button
@@ -371,17 +384,22 @@ export default function Home() {
               }}
             >
               {isLoading
-                ? "Connecting..."
+                ? tr("Connecting...")
                 : piReady
-                ? "Login with Pi"
-                : "Loading Pi SDK..."}
+                ? tr("Login with Pi")
+                : tr("Loading Pi SDK...")}
             </button>
           )}
+
+          <Link href="/business" className="business-link mt-3">
+            <Briefcase size={14} /> {tr("For businesses")}
+          </Link>
         </div>
+        </Tilt3D>
 
         <p className="legal-links mt-5" style={{ textShadow: "0 1px 3px rgba(0,0,0,0.4)" }}>
-          <Link href="/privacy">Privacy Policy</Link>
-          <Link href="/terms">Terms of Use</Link>
+          <Link href="/privacy">{tr("Privacy Policy")}</Link>
+          <Link href="/terms">{tr("Terms of Use")}</Link>
         </p>
       </div>
 
@@ -389,17 +407,17 @@ export default function Home() {
       {showMembershipModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20 max-w-md w-full">
-            <h2 className="text-2xl font-bold text-white mb-4">Membership Required</h2>
+            <h2 className="text-2xl font-bold text-white mb-4">{tr("Membership Required")}</h2>
             <p className="text-white/80 mb-6">
-              Your free month has ended. Pay 1 Pi to continue using YASA Tasker.
+              {tr("Your free month has ended. Pay 1 Pi to continue using YASA Tasker.")}
             </p>
             
             <div className="bg-blue-500/10 rounded-xl p-4 mb-6 border border-blue-500/20">
-              <p className="text-white/80 text-sm mb-2">Send exactly <strong className="text-white">1 π</strong> to:</p>
+              <p className="text-white/80 text-sm mb-2">{tr("Send exactly")} <strong className="text-white">1 π</strong> {tr("to:")}</p>
               <div className="bg-black/30 rounded-lg p-3 mb-3">
-                <span className="text-white font-mono text-sm">yair777</span>
+                <span className="text-white font-mono text-sm">{tr("yair777")}</span>
               </div>
-              <p className="text-white/80 text-sm mb-2">With memo:</p>
+              <p className="text-white/80 text-sm mb-2">{tr("With memo:")}</p>
               <div className="bg-black/30 rounded-lg p-3">
                 <span className="text-white font-mono text-sm">MEMBERSHIP-{membershipStatus?.username || "USER"}</span>
               </div>
@@ -409,7 +427,7 @@ export default function Home() {
               onClick={() => window.location.href = "/membership"}
               className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-xl transition-all"
             >
-              Pay Membership — 1 Pi
+              {tr("Pay Membership — 1 Pi")}
             </button>
           </div>
         </div>

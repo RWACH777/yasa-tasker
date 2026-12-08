@@ -1,8 +1,11 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import Link from "next/link";
-import { MessageCircle, Bell, Wallet, BadgeCheck, ShieldCheck, FileText, LogOut, X, ChevronRight } from "lucide-react";
+import { MessageCircle, Bell, Wallet, BadgeCheck, ShieldCheck, FileText, Briefcase, LogOut, X, ChevronRight } from "lucide-react";
 import { MEMBERSHIP_ENABLED } from "@/lib/membership";
+import { LanguageSwitch } from "@/lib/i18n";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -32,7 +35,7 @@ function NavItem({
   const inner = (
     <>
       <span className="nav-item-icon">{icon}</span>
-      <span className="flex-1 text-[15px]">{label}</span>
+      <span className="flex-1 text-[15px]">{tr(label)}</span>
       {count > 0 && <span className="count-pill">{count > 99 ? "99+" : count}</span>}
       <ChevronRight size={16} className="text-white/30" />
     </>
@@ -58,8 +61,8 @@ export default function Sidebar({ isOpen, onClose, notificationCount = 0, messag
       >
         <div className="w-80 p-5 h-full flex flex-col">
           <div className="flex items-center justify-between mb-6">
-            <span className="text-xs uppercase tracking-[0.2em] text-white/50">Menu</span>
-            <button onClick={onClose} className="icon-btn" aria-label="Close menu">
+            <span className="text-xs uppercase tracking-[0.2em] text-white/50">{tr("Menu")}</span>
+            <button onClick={onClose} className="icon-btn" aria-label={tr("Close menu")}>
               <X size={18} />
             </button>
           </div>
@@ -76,9 +79,15 @@ export default function Sidebar({ isOpen, onClose, notificationCount = 0, messag
           <div className="my-5 h-px bg-white/10" />
 
           <nav className="flex flex-col gap-1">
+            <NavItem href="/business" icon={<Briefcase size={18} />} label="YASA Business" onClick={onClose} />
             <NavItem href="/privacy" icon={<ShieldCheck size={18} />} label="Privacy Policy" onClick={onClose} />
             <NavItem href="/terms" icon={<FileText size={18} />} label="Terms of Use" onClick={onClose} />
           </nav>
+
+          <div className="mt-6 flex items-center justify-between px-3">
+            <span className="text-sm text-white/60">{tr("Language")}</span>
+            <LanguageSwitch />
+          </div>
 
           <div className="mt-auto pt-4">
             {onLogout && (
@@ -87,7 +96,7 @@ export default function Sidebar({ isOpen, onClose, notificationCount = 0, messag
                 className="nav-item w-full text-red-300 hover:text-red-200"
               >
                 <span className="nav-item-icon"><LogOut size={18} /></span>
-                <span className="flex-1 text-left text-[15px]">Log out</span>
+                <span className="flex-1 text-left text-[15px]">{tr("Log out")}</span>
               </button>
             )}
           </div>

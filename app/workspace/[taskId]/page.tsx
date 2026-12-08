@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -71,7 +73,7 @@ export default function WorkspacePage() {
     setUser(profile || { id: session.user.id, username: session.user.user_metadata?.username || "User" });
 
     const { data: taskData, error: taskErr } = await supabase.from("tasks").select("*").eq("id", taskId).single();
-    if (taskErr || !taskData) { setError("Task not found."); setLoading(false); return; }
+    if (taskErr || !taskData) { setError(tr("Task not found.")); setLoading(false); return; }
     setTask(taskData);
 
     const { data: existingSubmission } = await supabase
@@ -157,7 +159,7 @@ export default function WorkspacePage() {
 
     const MAX_SIZE = 5 * 1024 * 1024;
     if (file.size > MAX_SIZE) {
-      notify("That file is too big. The limit is 5 MB.", "error");
+      notify(tr("That file is too big. The limit is 5 MB."), "error");
       return;
     }
 
@@ -181,7 +183,7 @@ export default function WorkspacePage() {
 
       setFileUrls((prev) => [...prev, result.url]);
     } catch (err: any) {
-      notify("The upload didn't work. Please try again.", "error", err);
+      notify(tr("The upload didn't work. Please try again."), "error", err);
     } finally {
       setUploadingFile(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -192,7 +194,7 @@ export default function WorkspacePage() {
 
   const handleSubmit = async () => {
     if (!content.trim() && fileUrls.length === 0) {
-      notify("Add your work or a file before submitting.", "info");
+      notify(tr("Add your work or a file before submitting."), "info");
       return;
     }
 
@@ -218,7 +220,7 @@ export default function WorkspacePage() {
     }
 
     if (result.error) {
-      notify("Your submission didn't go through. Please try again.", "error", result.error);
+      notify(tr("Your submission didn't go through. Please try again."), "error", result.error);
       setSubmitting(false);
       return;
     }
@@ -266,18 +268,18 @@ export default function WorkspacePage() {
             <h1 className="text-sm font-bold glass-text truncate">{task?.title}</h1>
             <div className="flex items-center justify-center gap-2 mt-0.5">
               {task?.ai_allowed && (
-                <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full">⚡ AI Allowed</span>
+                <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full">{tr("⚡ AI Allowed")}</span>
               )}
               {isRevision && <span className="text-xs bg-orange-500/20 text-orange-400 px-2 py-0.5 rounded-full">🔄 Revision {submission.revision_count}/{submission.max_revisions}</span>}
-              {isPending && submission && <span className="text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full">⏳ Awaiting Review</span>}
-              {isAccepted && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full">✅ Accepted</span>}
+              {isPending && submission && <span className="text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full">{tr("⏳ Awaiting Review")}</span>}
+              {isAccepted && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full">{tr("✅ Accepted")}</span>}
             </div>
           </div>
           <button
             onClick={() => setAiPanelOpen(!aiPanelOpen)}
             className={`text-xs px-3 py-1 rounded-full border transition-all ${aiPanelOpen ? "border-yellow-500/50 text-yellow-400" : "border-white/20 glass-text-muted"}`}
           >
-            🤖 AI
+            {tr("🤖 AI")}
           </button>
         </div>
       </div>
@@ -285,22 +287,22 @@ export default function WorkspacePage() {
       {/* Task Brief */}
       <div className="max-w-6xl mx-auto w-full px-4 pt-4">
         <div className="glass-card p-4 mb-4">
-          <p className="text-xs glass-text-muted mb-1">Task Brief</p>
+          <p className="text-xs glass-text-muted mb-1">{tr("Task Brief")}</p>
           <p className="text-sm glass-text">{task?.description}</p>
-          <p className="text-xs glass-text-muted mt-2">Budget: <span className="text-yellow-400">{task?.budget} π</span> • Deadline: {new Date(task?.deadline).toLocaleDateString()}</p>
+          <p className="text-xs glass-text-muted mt-2">{tr("Budget:")} <span className="text-yellow-400">{task?.budget} π</span> • Deadline: {new Date(task?.deadline).toLocaleDateString()}</p>
         </div>
 
         {isRevision && submission?.revision_note && (
           <div className="bg-orange-500/10 border border-orange-500/30 rounded-lg p-4 mb-4">
-            <p className="text-orange-400 text-sm font-semibold mb-1">🔄 Revision Requested</p>
+            <p className="text-orange-400 text-sm font-semibold mb-1">{tr("🔄 Revision Requested")}</p>
             <p className="text-sm glass-text">{submission.revision_note}</p>
           </div>
         )}
 
         {isAccepted && (
           <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4 mb-4 text-center">
-            <p className="text-green-400 font-semibold">✅ Your submission was accepted!</p>
-            <p className="text-sm glass-text-muted mt-1">The tasker will now proceed with payment.</p>
+            <p className="text-green-400 font-semibold">{tr("✅ Your submission was accepted!")}</p>
+            <p className="text-sm glass-text-muted mt-1">{tr("The tasker will now proceed with payment.")}</p>
           </div>
         )}
       </div>
@@ -321,7 +323,7 @@ export default function WorkspacePage() {
                       onClick={() => setActiveCategory(cat.id)}
                       className={`text-xs px-2 py-1 rounded-lg transition-all ${activeCategory === cat.id ? "bg-yellow-500/30 text-yellow-400" : "glass-text-muted hover:bg-white/5"}`}
                     >
-                      {cat.label}
+                      {tr(cat.label)}
                     </button>
                   ))}
                 </div>
@@ -336,7 +338,7 @@ export default function WorkspacePage() {
                     disabled={aiLoading || isPending}
                     className="text-xs glass-button px-2 py-1 disabled:opacity-50 hover:bg-white/10 whitespace-nowrap"
                   >
-                    {tool.label}
+                    {tr(tool.label)}
                   </button>
                 ))}
 
@@ -345,9 +347,9 @@ export default function WorkspacePage() {
                     type="text"
                     value={translateLang}
                     onChange={(e) => setTranslateLang(e.target.value)}
-                    placeholder="Language"
+                    placeholder={tr("Language")}
                     className="glass-input px-2 py-1 text-xs w-24"
-                    title="Target language for Translate"
+                    title={tr("Target language for Translate")}
                   />
                 )}
               </div>
@@ -356,7 +358,7 @@ export default function WorkspacePage() {
               {selectedText && (
                 <div className="flex items-center gap-2 mt-2 bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-2 py-1">
                   <p className="text-xs text-yellow-400 flex-1 truncate">Selected: "{selectedText.slice(0, 60)}{selectedText.length > 60 ? "..." : ""}"</p>
-                  <button onClick={() => setSelectedText("")} className="text-xs text-white/40 hover:text-white/70">Clear</button>
+                  <button onClick={() => setSelectedText("")} className="text-xs text-white/40 hover:text-white/70">{tr("Clear")}</button>
                 </div>
               )}
 
@@ -364,7 +366,7 @@ export default function WorkspacePage() {
               {aiLoading && (
                 <div className="flex items-center gap-2 mt-2">
                   <div className="glass-loading w-4 h-4"></div>
-                  <p className="text-xs glass-text-muted">Thinking...</p>
+                  <p className="text-xs glass-text-muted">{tr("Thinking...")}</p>
                 </div>
               )}
 
@@ -382,21 +384,21 @@ export default function WorkspacePage() {
                     <p className="text-xs glass-text whitespace-pre-wrap">{aiResult}</p>
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={handleInsertResult} className="glass-button glass-button-primary text-xs py-1.5 px-3">Insert into Doc</button>
-                    <button onClick={() => setAiResult(null)} className="glass-button text-xs py-1.5 px-3">✕ Dismiss</button>
+                    <button onClick={handleInsertResult} className="glass-button glass-button-primary text-xs py-1.5 px-3">{tr("Insert into Doc")}</button>
+                    <button onClick={() => setAiResult(null)} className="glass-button text-xs py-1.5 px-3">{tr("✕ Dismiss")}</button>
                   </div>
                 </div>
               )}
 
               {!aiLoading && !aiError && !aiResult && !selectedText && (
-                <p className="text-[10px] glass-text-muted mt-2">💡 Select text in the editor and click a tool, or just click a tool to process all content.</p>
+                <p className="text-[10px] glass-text-muted mt-2">{tr("💡 Select text in the editor and click a tool, or just click a tool to process all content.")}</p>
               )}
             </div>
           )}
 
           {aiPanelOpen && !task?.ai_allowed && (
             <div className="glass-card p-3 text-center">
-              <p className="text-sm glass-text-muted">🔒 AI tools are disabled for this task.</p>
+              <p className="text-sm glass-text-muted">{tr("🔒 AI tools are disabled for this task.")}</p>
             </div>
           )}
 
@@ -404,8 +406,8 @@ export default function WorkspacePage() {
           <div className="flex flex-col gap-3 w-full">
             <div className="glass-card p-1">
               <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10">
-                <span className="text-xs glass-text-muted">Your Work</span>
-                {usedAi && <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full">⚡ AI Assisted</span>}
+                <span className="text-xs glass-text-muted">{tr("Your Work")}</span>
+                {usedAi && <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full">{tr("⚡ AI Assisted")}</span>}
                 <span className="ml-auto text-xs glass-text-muted">{content.length} chars</span>
               </div>
               <textarea
@@ -424,18 +426,18 @@ export default function WorkspacePage() {
             {/* File Uploads */}
             <div className="glass-card p-4">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-sm glass-text-muted">Attachments</p>
+                <p className="text-sm glass-text-muted">{tr("Attachments")}</p>
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingFile || isPending}
                   className="glass-button px-3 py-1 text-xs disabled:opacity-50"
                 >
-                  {uploadingFile ? "Uploading..." : "+ Add File"}
+                  {uploadingFile ? tr("Uploading...") : tr("+ Add File")}
                 </button>
                 <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} />
               </div>
               {fileUrls.length === 0 ? (
-                <p className="text-xs glass-text-muted">No files attached yet</p>
+                <p className="text-xs glass-text-muted">{tr("No files attached yet")}</p>
               ) : (
                 <div className="space-y-2">
                   {fileUrls.map((url, i) => (
@@ -456,8 +458,8 @@ export default function WorkspacePage() {
             {!isPending && (
               submitSuccess ? (
                 <div className="glass-card p-4 text-center bg-green-500/10 border border-green-500/30">
-                  <p className="text-green-400 font-semibold">✅ Submission sent!</p>
-                  <p className="text-sm glass-text-muted mt-1">The tasker has been notified and will review your work.</p>
+                  <p className="text-green-400 font-semibold">{tr("✅ Submission sent!")}</p>
+                  <p className="text-sm glass-text-muted mt-1">{tr("The tasker has been notified and will review your work.")}</p>
                 </div>
               ) : (
                 <button
@@ -469,7 +471,7 @@ export default function WorkspacePage() {
                     <span className="flex items-center justify-center gap-2">
                       <span className="glass-loading w-4 h-4"></span> Submitting...
                     </span>
-                  ) : isRevision ? "Submit Revision" : "Submit Work"}
+                  ) : isRevision ? tr("Submit Revision") : tr("Submit Work")}
                 </button>
               )
             )}

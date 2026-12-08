@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 interface Application {
   id: string;
   task_id: string;
@@ -45,7 +47,7 @@ export default function ApplicationReviewModal({
         </div>
 
         {applications.length === 0 ? (
-          <p className="glass-text-muted text-center py-8">No applications yet</p>
+          <p className="glass-text-muted text-center py-8">{tr("No applications yet")}</p>
         ) : (
           <div className="space-y-4">
             {applications.map((app) => (
@@ -57,13 +59,13 @@ export default function ApplicationReviewModal({
                 <div className="mb-4">
                   <h3 className="text-lg font-semibold glass-text-accent">{app.applicant_name}</h3>
                   <p className="text-sm glass-text mt-1">
-                    <span className="font-semibold">Skills:</span> {app.applicant_skills}
+                    <span className="font-semibold">{tr("Skills:")}</span> {app.applicant_skills}
                   </p>
                   <p className="text-sm glass-text">
-                    <span className="font-semibold">Experience:</span> {app.applicant_experience}
+                    <span className="font-semibold">{tr("Experience:")}</span> {app.applicant_experience}
                   </p>
                   <p className="text-sm glass-text mt-2">
-                    <span className="font-semibold">Why they're a good fit:</span>
+                    <span className="font-semibold">{tr("Why they're a good fit:")}</span>
                   </p>
                   <p className="text-sm glass-text-muted mt-1 glass-list-item p-3">
                     {app.applicant_description}
@@ -96,14 +98,14 @@ export default function ApplicationReviewModal({
                       disabled={loading}
                       className="flex-1 glass-button glass-button-success px-4 py-2 text-sm font-semibold disabled:opacity-50"
                     >
-                      ✓ Approve
+                      {tr("✓ Approve")}
                     </button>
                     <button
                       onClick={() => onDeny(app.id)}
                       disabled={loading}
                       className="flex-1 glass-button glass-button-danger px-4 py-2 text-sm font-semibold disabled:opacity-50"
                     >
-                      ✕ Deny
+                      {tr("✕ Deny")}
                     </button>
                   </div>
                 )}

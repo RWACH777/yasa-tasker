@@ -4,9 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Mail } from "lucide-react";
+import { tr, getLang, LanguageSwitch } from "@/lib/i18n";
 
 export const SUPPORT_EMAIL = "yasatasker777@gmail.com";
-export const LEGAL_UPDATED = "6 December 2026";
+export const LEGAL_UPDATED = () => (getLang() === "fr" ? "6 décembre 2026" : "6 December 2026");
 
 export interface LegalSection {
   id: string;
@@ -36,12 +37,13 @@ export default function LegalPage({
       {/* Header */}
       <header className="sticky top-0 z-20 legal-header">
         <div className="max-w-2xl mx-auto px-4 h-14 flex items-center gap-3">
-          <button onClick={goBack} className="back-btn" aria-label="Go back">
-            <ChevronLeft size={18} className="-ml-1" /> Back
+          <button onClick={goBack} className="back-btn" aria-label={tr("Back")}>
+            <ChevronLeft size={18} className="-ml-1" /> {tr("Back")}
           </button>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-3">
+            <LanguageSwitch />
             <Image src="/yasa-logo-2.png" alt="" width={26} height={26} className="rounded-full" />
-            <span className="text-sm font-semibold tracking-wide">YASA Tasker</span>
+            <span className="hidden sm:inline text-sm font-semibold tracking-wide">YASA Tasker</span>
           </div>
         </div>
       </header>
@@ -50,23 +52,23 @@ export default function LegalPage({
         {/* Switch between the two documents */}
         <div className="legal-tabs mt-6" role="tablist">
           <Link href="/privacy" role="tab" aria-selected={active === "privacy"} className={active === "privacy" ? "is-active" : ""}>
-            Privacy Policy
+            {tr("Privacy Policy")}
           </Link>
           <Link href="/terms" role="tab" aria-selected={active === "terms"} className={active === "terms" ? "is-active" : ""}>
-            Terms of Use
+            {tr("Terms of Use")}
           </Link>
         </div>
 
         {/* Title */}
         <section className="pt-8 pb-6">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-white/45 mb-2">Last updated · {LEGAL_UPDATED}</p>
+          <p className="text-[11px] uppercase tracking-[0.22em] text-white/45 mb-2">{tr("Last updated")} · {LEGAL_UPDATED()}</p>
           <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
           <div className="mt-3 text-[15px] leading-relaxed text-white/70">{intro}</div>
         </section>
 
         {/* Contents */}
-        <nav className="legal-card p-4 mb-6" aria-label="Contents">
-          <p className="text-xs uppercase tracking-[0.18em] text-white/45 mb-3">Contents</p>
+        <nav className="legal-card p-4 mb-6" aria-label={tr("Contents")}>
+          <p className="text-xs uppercase tracking-[0.18em] text-white/45 mb-3">{tr("Contents")}</p>
           <ol className="grid gap-1.5 sm:grid-cols-2">
             {sections.map((s, i) => (
               <li key={s.id}>
@@ -97,9 +99,9 @@ export default function LegalPage({
           <div className="mx-auto mb-3 w-11 h-11 rounded-full flex items-center justify-center bg-white/10 border border-white/20">
             <Mail size={20} />
           </div>
-          <h2 className="text-lg font-semibold">Questions or need help?</h2>
+          <h2 className="text-lg font-semibold">{tr("Questions or need help?")}</h2>
           <p className="text-sm text-white/65 mt-1 mb-4">
-            Our team reads every message. We usually reply within 2 working days.
+            {tr("Our team reads every message. We usually reply within 2 working days.")}
           </p>
           <a href={`mailto:${SUPPORT_EMAIL}`} className="legal-mail-btn">
             {SUPPORT_EMAIL}

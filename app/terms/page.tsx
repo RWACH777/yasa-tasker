@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import LegalPage, { LegalSection, SUPPORT_EMAIL } from "@/app/components/LegalPage";
+import { getLang, tr } from "@/lib/i18n";
+import { sectionsFr, introFr } from "./fr";
 
 const sections: LegalSection[] = [
   {
@@ -125,9 +127,9 @@ export default function TermsPage() {
   return (
     <LegalPage
       active="terms"
-      title="Terms of Use"
-      intro={<p>The simple rules that keep YASA Tasker fair and safe for everyone. Please read them before you post or apply for a task.</p>}
-      sections={sections}
+      title={tr("Terms of Use")}
+      intro={getLang() === "fr" ? introFr : <p>The simple rules that keep YASA Tasker fair and safe for everyone. Please read them before you post or apply for a task.</p>}
+      sections={getLang() === "fr" ? sectionsFr : sections}
     />
   );
 }

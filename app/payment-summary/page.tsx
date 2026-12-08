@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -48,7 +50,7 @@ export default function PaymentSummaryPage() {
 
       if (taskError) {
         console.error("Failed to update task:", taskError);
-        notify("We couldn't confirm the payment. Please try again.", "error");
+        notify(tr("We couldn't confirm the payment. Please try again."), "error");
         setConfirming(false);
         return;
       }
@@ -63,7 +65,7 @@ export default function PaymentSummaryPage() {
       router.push(`/rate?task=${taskId}&user=${toUid}&role=tasker`);
     } catch (err) {
       console.error("Error confirming payment:", err);
-      notify("Something went wrong. Please try again.", "error");
+      notify(tr("Something went wrong. Please try again."), "error");
       setConfirming(false);
     }
   };
@@ -87,26 +89,26 @@ export default function PaymentSummaryPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h1 className="text-2xl font-bold text-white mb-2">Payment Sent Successfully</h1>
-            <p className="text-white/60">Your payment has been submitted to the Pi Network</p>
+            <h1 className="text-2xl font-bold text-white mb-2">{tr("Payment Sent Successfully")}</h1>
+            <p className="text-white/60">{tr("Your payment has been submitted to the Pi Network")}</p>
           </div>
 
           {/* Payment Details */}
           <div className="bg-black/20 rounded-xl p-4 mb-6 space-y-3">
             <div className="flex justify-between">
-              <span className="text-white/60">Freelancer:</span>
+              <span className="text-white/60">{tr("Freelancer:")}</span>
               <span className="text-white font-medium">{to || "Unknown"}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/60">Amount:</span>
+              <span className="text-white/60">{tr("Amount:")}</span>
               <span className="text-white font-medium">{amount} π</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/60">Reference:</span>
+              <span className="text-white/60">{tr("Reference:")}</span>
               <span className="text-white font-medium text-sm">{memo}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/60">TXID:</span>
+              <span className="text-white/60">{tr("TXID:")}</span>
               <a 
                 href={`https://blockexplorer.minepi.com/tx/${txid}`}
                 target="_blank"
@@ -124,11 +126,11 @@ export default function PaymentSummaryPage() {
             disabled={confirming}
             className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-xl transition-all disabled:opacity-50"
           >
-            {confirming ? "Confirming..." : "Confirm Payment Complete"}
+            {confirming ? tr("Confirming...") : tr("Confirm Payment Complete")}
           </button>
 
           <p className="text-center text-white/40 text-sm mt-4">
-            By confirming, you verify that the payment was sent successfully.
+            {tr("By confirming, you verify that the payment was sent successfully.")}
           </p>
 
           {/* Back to Chat */}
@@ -136,7 +138,7 @@ export default function PaymentSummaryPage() {
             href={`/chat?user=${searchParams.get("to_uid")}&task=${taskId}`}
             className="block text-center text-white/60 hover:text-white mt-6 text-sm"
           >
-            Back to Chat
+            {tr("Back to Chat")}
           </Link>
         </div>
       </div>

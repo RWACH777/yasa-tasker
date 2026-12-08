@@ -1,6 +1,8 @@
 "use client";
 
 import LegalPage, { LegalSection, SUPPORT_EMAIL } from "@/app/components/LegalPage";
+import { getLang, tr } from "@/lib/i18n";
+import { sectionsFr, introFr } from "./fr";
 
 const sections: LegalSection[] = [
   {
@@ -133,14 +135,14 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       active="privacy"
-      title="Privacy Policy"
-      intro={
+      title={tr("Privacy Policy")}
+      intro={getLang() === "fr" ? introFr : 
         <p>
           Your privacy matters to us. This page explains in plain words what information YASA Tasker collects, why, and
           how we keep it safe.
         </p>
       }
-      sections={sections}
+      sections={getLang() === "fr" ? sectionsFr : sections}
     />
   );
 }

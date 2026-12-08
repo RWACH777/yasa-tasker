@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { piPay } from "@/lib/piClient";
@@ -213,7 +215,7 @@ export default function PaymentsPage() {
       }, 2000);
     } catch (err: any) {
       console.error("Send Pi error:", err);
-      setSendError(err?.cancelled ? "Payment was cancelled" : "Failed to send: " + (err?.message || "Unknown error"));
+      setSendError(err?.cancelled ? tr("Payment was cancelled") : tr("Failed to send: ") + (err?.message || "Unknown error"));
     } finally {
       setIsSending(false);
     }
@@ -266,7 +268,7 @@ export default function PaymentsPage() {
       <div className="min-h-screen app-background flex items-center justify-center">
         <div className="glass-card p-8">
           <div className="glass-loading mx-auto mb-4"></div>
-          <p className="glass-text-accent">Loading payments...</p>
+          <p className="glass-text-accent">{tr("Loading payments...")}</p>
         </div>
       </div>
     );
@@ -276,10 +278,10 @@ export default function PaymentsPage() {
     return (
       <div className="min-h-screen app-background flex items-center justify-center">
         <div className="glass-card p-8 max-w-md text-center">
-          <h2 className="text-xl font-bold mb-4">Please Login</h2>
-          <p className="glass-text mb-6">You need to be logged in to view payments.</p>
+          <h2 className="text-xl font-bold mb-4">{tr("Please Login")}</h2>
+          <p className="glass-text mb-6">{tr("You need to be logged in to view payments.")}</p>
           <Link href="/" className="glass-button glass-button-primary">
-            Go to Login
+            {tr("Go to Login")}
           </Link>
         </div>
       </div>
@@ -296,7 +298,7 @@ export default function PaymentsPage() {
       <div className="glass-nav sticky top-0 z-50 p-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <BackButton href="/dashboard" />
-          <h1 className="text-lg font-bold">Payments</h1>
+          <h1 className="text-lg font-bold">{tr("Payments")}</h1>
           <div className="w-8"></div>
         </div>
       </div>
@@ -324,8 +326,8 @@ export default function PaymentsPage() {
             
             {/* Top Row - Card Type */}
             <div className="flex justify-between items-start mb-2 relative z-10">
-              <span className="text-white/60 font-semibold text-[10px] tracking-widest">YASA CARD</span>
-              <span className="text-white/40 text-[10px]">DEBIT</span>
+              <span className="text-white/60 font-semibold text-[10px] tracking-widest">{tr("YASA CARD")}</span>
+              <span className="text-white/40 text-[10px]">{tr("DEBIT")}</span>
             </div>
 
             {/* Center Pi Logo - Large and Centered */}
@@ -364,13 +366,13 @@ export default function PaymentsPage() {
             {/* Card Details */}
             <div className="flex justify-between items-end relative z-10">
               <div>
-                <p className="text-white/40 text-[10px] mb-0.5 tracking-wider">CARDHOLDER</p>
+                <p className="text-white/40 text-[10px] mb-0.5 tracking-wider">{tr("CARDHOLDER")}</p>
                 <p className="text-white font-semibold tracking-wider text-xs uppercase truncate max-w-[180px]">
                   {user.username}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-white/40 text-[10px] mb-0.5 tracking-wider">BALANCE</p>
+                <p className="text-white/40 text-[10px] mb-0.5 tracking-wider">{tr("BALANCE")}</p>
                 <p className="text-xl font-bold" style={{ color: "#E5E7EB", textShadow: "0 0 8px rgba(229,231,235,0.3)" }}>
                   {piBalance !== null ? piBalance.toFixed(2) : "--.--"} π
                 </p>
@@ -405,7 +407,7 @@ export default function PaymentsPage() {
                 : "glass-button hover:bg-white/10"
             }`}
           >
-            Send Pi
+            {tr("Send Pi")}
           </button>
           <button
             onClick={() => setActiveTab("sent")}
@@ -423,7 +425,7 @@ export default function PaymentsPage() {
         {activeTab === "send" && (
           <div className="glass-card p-6 mb-6">
             <h3 className="text-lg font-semibold mb-4 glass-text">
-              {taskId ? "Complete Payment for Task" : "Send Pi"}
+              {taskId ? tr("Complete Payment for Task") : tr("Send Pi")}
             </h3>
             
             {sendError && (
@@ -440,12 +442,12 @@ export default function PaymentsPage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm glass-text-accent mb-2">Recipient Username</label>
+                <label className="block text-sm glass-text-accent mb-2">{tr("Recipient Username")}</label>
                 <input
                   type="text"
                   value={recipientUsername}
                   onChange={(e) => setRecipientUsername(e.target.value)}
-                  placeholder="@username"
+                  placeholder={tr("@username")}
                   className="w-full glass-input px-4 py-3 rounded-lg text-white placeholder-white/30"
                   disabled={!!prefillRecipient || isSending}
                 />
@@ -466,11 +468,11 @@ export default function PaymentsPage() {
                 {parseFloat(sendAmount) > 0 && (
                   <div className="mt-3 p-3 rounded-lg bg-white/5 border border-white/10">
                     <div className="flex justify-between text-sm mb-1">
-                      <span className="glass-text-muted">You Pay:</span>
+                      <span className="glass-text-muted">{tr("You Pay:")}</span>
                       <span className="text-white">{parseFloat(sendAmount).toFixed(2)} π</span>
                     </div>
                     <div className="border-t border-white/10 mt-2 pt-2 flex justify-between font-bold">
-                      <span className="glass-text">Freelancer Receives:</span>
+                      <span className="glass-text">{tr("Freelancer Receives:")}</span>
                       <span className="text-green-400">{parseFloat(sendAmount).toFixed(2)} π</span>
                     </div>
                   </div>
@@ -483,7 +485,7 @@ export default function PaymentsPage() {
                   type="text"
                   value={sendMemo}
                   onChange={(e) => setSendMemo(e.target.value)}
-                  placeholder="Payment for..."
+                  placeholder={tr("Payment for...")}
                   className="w-full glass-input px-4 py-3 rounded-lg text-white placeholder-white/30"
                   disabled={isSending}
                 />
@@ -499,7 +501,7 @@ export default function PaymentsPage() {
                   boxShadow: "0 4px 20px rgba(229,231,235,0.3)"
                 }}
               >
-                {isSending ? "Processing..." : taskId ? "Pay & Complete Task" : "Send Pi"}
+                {isSending ? "Processing..." : taskId ? tr("Pay & Complete Task") : tr("Send Pi")}
               </button>
             </div>
           </div>
@@ -511,12 +513,12 @@ export default function PaymentsPage() {
             {/* Summary Stats */}
             <div className="grid grid-cols-2 gap-4 mb-6">
               <div className="glass-card p-4">
-                <p className="glass-text-accent text-xs mb-1">Total Sent</p>
+                <p className="glass-text-accent text-xs mb-1">{tr("Total Sent")}</p>
                 <p className="text-xl font-bold text-white">{totalSent.toFixed(2)} π</p>
                 <p className="text-xs glass-text-muted">{sentPayments.length} payments</p>
               </div>
               <div className="glass-card p-4">
-                <p className="glass-text-accent text-xs mb-1">Total Received</p>
+                <p className="glass-text-accent text-xs mb-1">{tr("Total Received")}</p>
                 <p className="text-xl font-bold" style={{ color: "#E5E7EB" }}>{totalReceived.toFixed(2)} π</p>
                 <p className="text-xs glass-text-muted">{receivedPayments.length} payments</p>
               </div>
@@ -577,7 +579,7 @@ export default function PaymentsPage() {
 
                         <div className="flex items-center gap-2 mb-1">
                           <span className="glass-text text-sm">
-                            {activeTab === "sent" ? "To:" : "From:"}
+                            {activeTab === "sent" ? tr("To:") : tr("From:")}
                           </span>
                           <span className="glass-text-accent font-medium">
                             {activeTab === "sent" ? tx.receiver_username : tx.sender_username}

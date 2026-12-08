@@ -1,4 +1,5 @@
-﻿"use client";
+"use client";
+import { tr } from "@/lib/i18n";
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -178,12 +179,12 @@ export default function DashboardPage() {
 
   const handleContactTasker = async (task: Task) => {
     if (!user?.id) {
-      setMessage("⚠️ You must be logged in to contact a tasker.");
+      setMessage(tr("⚠️ You must be logged in to contact a tasker."));
       return;
     }
 
     if (!task.poster_id) {
-      setMessage("⚠️ Unable to contact tasker. Please try again.");
+      setMessage(tr("⚠️ Unable to contact tasker. Please try again."));
       return;
     }
 
@@ -291,7 +292,7 @@ export default function DashboardPage() {
         // 3️⃣ PRODUCTION → use real Pi SDK
         const pi = (window as any).Pi;
         if (!pi) {
-          setMessage("Pi SDK not found");
+          setMessage(tr("Pi SDK not found"));
           setLoading(false);
           return;
         }
@@ -314,7 +315,7 @@ export default function DashboardPage() {
       const json = await res.json();
 
       if (!json.success) {
-        setMessage("Login error: " + json.error);
+        setMessage(tr("Login error: ") + json.error);
         setLoading(false);
         return;
       }
@@ -333,7 +334,7 @@ export default function DashboardPage() {
       if (setErr) {
         console.error("❌ Session error:", setErr);
         console.error("Full error details:", JSON.stringify(setErr));
-        setMessage("Session error: " + setErr.message);
+        setMessage(tr("Session error: ") + setErr.message);
         setLoading(false);
         return;
       }
@@ -562,7 +563,7 @@ export default function DashboardPage() {
     e.preventDefault();
 
     if (!user?.id) {
-      setMessage("⚠️ You must be logged in to post a task.");
+      setMessage(tr("⚠️ You must be logged in to post a task."));
       return;
     }
 
@@ -586,7 +587,7 @@ export default function DashboardPage() {
       const membershipExpired = membershipIsExpired(membershipData);
       
       if (membershipExpired) {
-        setMessage("🚫 Your free month or paid membership has expired. Please renew your membership with 1 Pi before posting tasks.");
+        setMessage(tr("🚫 Your free month or paid membership has expired. Please renew your membership with 1 Pi before posting tasks."));
         return;
       }
     }
@@ -598,7 +599,7 @@ export default function DashboardPage() {
       !form.budget ||
       !form.deadline
     ) {
-      setMessage("⚠️ Please fill in all fields.");
+      setMessage(tr("⚠️ Please fill in all fields."));
       return;
     }
 
@@ -658,7 +659,7 @@ export default function DashboardPage() {
     }
 
     console.log("✅ Task saved successfully:", result.data);
-    setMessage("✅ Task posted!");
+    setMessage(tr("✅ Task posted!"));
     setForm({
       id: "",
       title: "",
@@ -798,7 +799,7 @@ export default function DashboardPage() {
     if (!reviewingSubmission || !reviewingTask || !revisionNote.trim()) return;
     const newCount = (reviewingSubmission.revision_count || 0) + 1;
     if (newCount > (reviewingSubmission.max_revisions || 3)) {
-      notify("You've used all revision requests. Please accept the work or open a dispute.", "info");
+      notify(tr("You've used all revision requests. Please accept the work or open a dispute."), "info");
       return;
     }
     setSubmissionReviewLoading(true);
@@ -1053,7 +1054,7 @@ export default function DashboardPage() {
   // Open application modal
   const handleApplyToTask = async (taskId: string) => {
     if (!user?.id) {
-      setMessage("⚠️ You must be logged in to apply.");
+      setMessage(tr("⚠️ You must be logged in to apply."));
       return;
     }
 
@@ -1068,7 +1069,7 @@ export default function DashboardPage() {
         const wallet = await res.json();
         setWalletData(wallet);
         if (!wallet?.wallet_address) {
-          setMessage("💳 Add your Pi wallet address before applying, so you can be paid when the work is done. Opening your profile…");
+          setMessage(tr("💳 Add your Pi wallet address before applying, so you can be paid when the work is done. Opening your profile…"));
           loadProfileTasks();
           loadUserRatings();
           setShowWalletInput(true);
@@ -1094,7 +1095,7 @@ export default function DashboardPage() {
     }
 
     if (!user?.id || !selectedTaskId) {
-      setMessage("⚠️ Error: Missing user or task information.");
+      setMessage(tr("⚠️ Error: Missing user or task information."));
       return;
     }
 
@@ -1118,7 +1119,7 @@ export default function DashboardPage() {
       const membershipExpired = membershipIsExpired(membershipData);
       
       if (membershipExpired) {
-        setMessage("🚫 Your free month or paid membership has expired. Please renew your membership with 1 Pi before applying for tasks.");
+        setMessage(tr("🚫 Your free month or paid membership has expired. Please renew your membership with 1 Pi before applying for tasks."));
         return;
       }
     }
@@ -1129,7 +1130,7 @@ export default function DashboardPage() {
       !form.experience ||
       !form.description
     ) {
-      setMessage("⚠️ Please fill in all application form fields.");
+      setMessage(tr("⚠️ Please fill in all application form fields."));
       return;
     }
 
@@ -1160,7 +1161,7 @@ export default function DashboardPage() {
     ]);
 
     if (error) {
-      setMessage("❌ Failed to apply: " + error.message);
+      setMessage(tr("❌ Failed to apply: ") + error.message);
     } else {
       // Get task details to send notification to tasker
       const { data: taskData } = await supabase
@@ -1176,7 +1177,7 @@ export default function DashboardPage() {
         console.warn("⚠️ Could not find task details for notification");
       }
       
-      setMessage("✅ Application submitted!");
+      setMessage(tr("✅ Application submitted!"));
       setShowApplicationModal(false);
       setApplicationForm({ name: "", skills: "", experience: "", description: "" });
       setSelectedTaskId(null);
@@ -1218,9 +1219,9 @@ export default function DashboardPage() {
     .eq("id", applicationId);
 
   if (error) {
-    setMessage("❌ Failed to approve: " + error.message);
+    setMessage(tr("❌ Failed to approve: ") + error.message);
   } else {
-    setMessage("✅ Application approved!");
+    setMessage(tr("✅ Application approved!"));
     
     // Get task title for notification
     const { data: taskData } = await supabase
@@ -1302,9 +1303,9 @@ const handleDenyApplication = async (applicationId: string) => {
     .eq("id", applicationId);
 
   if (error) {
-    setMessage("❌ Failed to deny: " + error.message);
+    setMessage(tr("❌ Failed to deny: ") + error.message);
   } else {
-    setMessage("✅ Application denied!");
+    setMessage(tr("✅ Application denied!"));
     
     // Get task title for notification
     const { data: taskData } = await supabase
@@ -1397,7 +1398,7 @@ const handleSaveWallet = async (acknowledged: boolean) => {
 // Update freelancer username
 const handleUpdateFreelancerUsername = async () => {
   if (!user?.id || !freelancerUsername.trim()) {
-    setMessage("⚠️ Please enter a valid freelancer username.");
+    setMessage(tr("⚠️ Please enter a valid freelancer username."));
     return;
   }
 
@@ -1407,11 +1408,11 @@ const handleUpdateFreelancerUsername = async () => {
     .eq("id", user.id);
 
   if (error) {
-    setMessage("❌ Failed to update username: " + error.message);
+    setMessage(tr("❌ Failed to update username: ") + error.message);
   } else {
     setUser({ ...user, freelancer_username: freelancerUsername });
     setFreelancerUsername("");
-    setMessage("✅ Freelancer username updated!");
+    setMessage(tr("✅ Freelancer username updated!"));
   }
 };
 
@@ -1440,7 +1441,7 @@ const handleUpdateFreelancerUsername = async () => {
       <header className="w-full max-w-3xl mb-6 flex justify-between items-center">
         <div className="flex items-center gap-3">
           <img src="/yasa-logo-2.png" alt="" className="w-9 h-9 rounded-full border border-white/20 object-cover" />
-          <span className="text-[15px] font-medium tracking-wide text-white/90">YASA Tasker</span>
+          <span className="text-[15px] font-medium tracking-wide text-white/90">{tr("YASA Tasker")}</span>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/messages" className="icon-btn" aria-label={`Messages${messageCount ? `, ${messageCount} unread` : ""}`}>
@@ -1451,7 +1452,7 @@ const handleUpdateFreelancerUsername = async () => {
             <Bell size={19} />
             {notificationCount > 0 && <span className="icon-badge">{notificationCount > 99 ? "99+" : notificationCount}</span>}
           </Link>
-          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="icon-btn" aria-label="Open menu">
+          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="icon-btn" aria-label={tr("Open menu")}>
             <MenuIcon size={19} />
           </button>
         </div>
@@ -1460,8 +1461,8 @@ const handleUpdateFreelancerUsername = async () => {
       {/* Local Testing Mode Banner */}
       {isLocalMode && (
         <div className="w-full max-w-3xl mb-4 bg-yellow-500/20 border border-yellow-500/50 rounded-lg p-3 text-center">
-          <p className="text-yellow-200 text-sm font-semibold">🧪 LOCAL TESTING MODE</p>
-          <p className="text-yellow-100 text-xs mt-1">Pi SDK is mocked. Payments will show confirmation dialogs.</p>
+          <p className="text-yellow-200 text-sm font-semibold">{tr("🧪 LOCAL TESTING MODE")}</p>
+          <p className="text-yellow-100 text-xs mt-1">{tr("Pi SDK is mocked. Payments will show confirmation dialogs.")}</p>
         </div>
       )}
       <div
@@ -1476,7 +1477,7 @@ const handleUpdateFreelancerUsername = async () => {
         className="w-full max-w-3xl glass-profile p-6 text-center mb-6"
       >
         {loading ? (
-          <p className="glass-text">Loading profile...</p>
+          <p className="glass-text">{tr("Loading profile...")}</p>
         ) : user ? (
           <div className="flex flex-col items-center space-y-2">
             <img
@@ -1504,7 +1505,7 @@ const handleUpdateFreelancerUsername = async () => {
             </span>
           </div>
         ) : (
-          <p className="glass-text">⚠️ Please log in with Pi to view your profile.</p>
+          <p className="glass-text">{tr("⚠️ Please log in with Pi to view your profile.")}</p>
         )}
       </div>
 
@@ -1512,13 +1513,13 @@ const handleUpdateFreelancerUsername = async () => {
       {showPrivacyNotice && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/70">
           <div className="glass-modal p-6 max-w-sm w-full">
-            <h3 className="font-semibold glass-text mb-3">🔐 Wallet Address Privacy</h3>
+            <h3 className="font-semibold glass-text mb-3">{tr("🔐 Wallet Address Privacy")}</h3>
             <ul className="text-xs glass-text-muted space-y-2 mb-4 list-none">
-              <li>• Only you can view and edit your wallet address.</li>
-              <li>• Other users cannot view or access your wallet address.</li>
-              <li>• YASA Tasker acts as the secure bridge — your address is used only to receive task payments.</li>
-              <li>• Your wallet address is never publicly displayed or shared.</li>
-              <li>• Your wallet info prepares your account for future automatic A2U payments when Pi enables this.</li>
+              <li>{tr("• Only you can view and edit your wallet address.")}</li>
+              <li>{tr("• Other users cannot view or access your wallet address.")}</li>
+              <li>{tr("• YASA Tasker acts as the secure bridge — your address is used only to receive task payments.")}</li>
+              <li>{tr("• Your wallet address is never publicly displayed or shared.")}</li>
+              <li>{tr("• Your wallet info prepares your account for future automatic A2U payments when Pi enables this.")}</li>
             </ul>
             <div className="flex gap-2">
               <button onClick={() => setShowPrivacyNotice(false)} className="glass-button px-4 py-2 text-sm flex-1">
@@ -1529,7 +1530,7 @@ const handleUpdateFreelancerUsername = async () => {
                 disabled={walletSaving}
                 className="glass-button glass-button-primary px-4 py-2 text-sm flex-1 disabled:opacity-50"
               >
-                {walletSaving ? "Saving..." : "I Understand & Save"}
+                {walletSaving ? tr("Saving...") : tr("I Understand & Save")}
               </button>
             </div>
           </div>
@@ -1565,7 +1566,7 @@ const handleUpdateFreelancerUsername = async () => {
                   className="w-24 h-24 glass-avatar object-cover flex-shrink-0 group-hover:opacity-70 transition"
                 />
                 <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition rounded-full glass-overlay">
-                  <span className="text-white text-xs font-semibold">View</span>
+                  <span className="text-white text-xs font-semibold">{tr("View")}</span>
                 </div>
               </button>
               <div className="flex flex-col gap-3 w-full">
@@ -1574,7 +1575,7 @@ const handleUpdateFreelancerUsername = async () => {
                   <div className="flex gap-2 flex-wrap">
                     <input
                       type="text"
-                      placeholder="Your freelancer username"
+                      placeholder={tr("Your freelancer username")}
                       value={freelancerUsername || user.freelancer_username || ""}
                       onChange={(e) => setFreelancerUsername(e.target.value)}
                       className="flex-1 min-w-0 glass-input px-3 py-2 text-sm"
@@ -1595,7 +1596,7 @@ const handleUpdateFreelancerUsername = async () => {
               {/* Payment Information */}
               <div className="mt-4 w-full border-t border-white/10 pt-4">
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs glass-text-muted font-semibold">🔐 Payment Wallet Address</label>
+                  <label className="text-xs glass-text-muted font-semibold">{tr("🔐 Payment Wallet Address")}</label>
                   {walletData?.wallet_address && !showWalletInput && (
                     <button onClick={() => { setShowWalletInput(true); setWalletMessage(""); }} className="text-xs glass-text-accent underline">
                       Edit
@@ -1618,7 +1619,7 @@ const handleUpdateFreelancerUsername = async () => {
                   <div className="flex gap-2 flex-wrap">
                     <input
                       type="text"
-                      placeholder="Your Pi wallet address (starts with G, 56 chars)"
+                      placeholder={tr("Your Pi wallet address (starts with G, 56 chars)")}
                       value={walletInput}
                       onChange={(e) => setWalletInput(e.target.value)}
                       className="flex-1 min-w-0 glass-input px-3 py-2 text-xs font-mono"
@@ -1631,7 +1632,7 @@ const handleUpdateFreelancerUsername = async () => {
                       disabled={walletSaving || !walletInput.trim()}
                       className="glass-button glass-button-primary px-4 py-2 text-sm flex-shrink-0 whitespace-nowrap disabled:opacity-50"
                     >
-                      {walletSaving ? "Saving..." : "Save"}
+                      {walletSaving ? tr("Saving...") : tr("Save")}
                     </button>
                   </div>
                 )}
@@ -1640,7 +1641,7 @@ const handleUpdateFreelancerUsername = async () => {
 
                 {!walletData?.wallet_address && (
                   <p className="text-[10px] glass-text-muted/60 mt-2">
-                    🔒 Encrypted and private. Only you can see this. Used only to receive task payments.
+                    {tr("🔒 Encrypted and private. Only you can see this. Used only to receive task payments.")}
                   </p>
                 )}
               </div>
@@ -1654,11 +1655,11 @@ const handleUpdateFreelancerUsername = async () => {
                 const badges = computeBadges(user);
                 return badges.length > 0 ? (
                   <div className="w-full mt-3">
-                    <p className="text-xs glass-text-muted mb-2">🏆 Achievements</p>
+                    <p className="text-xs glass-text-muted mb-2">{tr("🏆 Achievements")}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {badges.map((b, i) => (
                         <span key={i} className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${b.color}`}>
-                          {b.icon} {b.label}
+                          {b.icon} {tr(b.label)}
                         </span>
                       ))}
                     </div>
@@ -1677,7 +1678,7 @@ const handleUpdateFreelancerUsername = async () => {
                   className="glass-button glass-button-primary mt-4 px-6 py-2 text-sm"
                   onClick={() => setShowProfileModal(false)}
                 >
-                  🛡️ Admin Panel
+                  {tr("🛡️ Admin Panel")}
                 </Link>
               )}
             </div>
@@ -1692,7 +1693,7 @@ const handleUpdateFreelancerUsername = async () => {
                     : "glass-tab"
                 }`}
               >
-                👤 Tasker View
+                {tr("👤 Tasker View")}
               </button>
               <button
                 onClick={() => setProfileView("freelancer")}
@@ -1702,7 +1703,7 @@ const handleUpdateFreelancerUsername = async () => {
                     : "glass-tab"
                 }`}
               >
-                💼 Freelancer View
+                {tr("💼 Freelancer View")}
               </button>
             </div>
 
@@ -1712,7 +1713,7 @@ const handleUpdateFreelancerUsername = async () => {
               <div>
                 <h3 className="text-lg font-semibold mb-3 glass-text-accent">Active Tasks ({profileTasks.active.length})</h3>
                 {profileTasks.active.length === 0 ? (
-                  <p className="glass-text-muted text-sm">No active tasks</p>
+                  <p className="glass-text-muted text-sm">{tr("No active tasks")}</p>
                 ) : (
                   <div className="space-y-2">
                     {profileTasks.active.map((task: any) => (
@@ -1723,7 +1724,7 @@ const handleUpdateFreelancerUsername = async () => {
                             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                               <p className="text-xs glass-text-muted">Budget: {task.budget} π</p>
                               {task.ai_allowed && (
-                                <span className="text-xs bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded-full">⚡ AI</span>
+                                <span className="text-xs bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded-full">{tr("⚡ AI")}</span>
                               )}
                             </div>
                           </div>
@@ -1733,7 +1734,7 @@ const handleUpdateFreelancerUsername = async () => {
                                 onClick={() => { setShowProfileModal(false); router.push(`/workspace/${task.id}` as any); }}
                                 className="glass-button px-3 py-1 text-xs"
                               >
-                                Open Workspace
+                                {tr("Open Workspace")}
                               </button>
                             )}
                             {profileView === "tasker" && (() => {
@@ -1755,7 +1756,7 @@ const handleUpdateFreelancerUsername = async () => {
                                     onClick={() => handleOpenCompleteModal(task)}
                                     className="glass-button glass-button-success px-3 py-1 text-xs"
                                   >
-                                    💰 Pay & Complete
+                                    {tr("💰 Pay & Complete")}
                                   </button>
                                 );
                               }
@@ -1780,7 +1781,7 @@ const handleUpdateFreelancerUsername = async () => {
               <div>
                 <h3 className="text-lg font-semibold mb-3 text-yellow-300">Pending Tasks ({profileTasks.pending.length})</h3>
                 {profileTasks.pending.length === 0 ? (
-                  <p className="glass-text-muted text-sm">No pending tasks</p>
+                  <p className="glass-text-muted text-sm">{tr("No pending tasks")}</p>
                 ) : (
                   <div className="space-y-2">
                     {profileTasks.pending.map((task) => (
@@ -1799,7 +1800,7 @@ const handleUpdateFreelancerUsername = async () => {
               <div>
                 <h3 className="text-lg font-semibold mb-3 glass-text-accent">Completed Tasks ({profileTasks.completed.length})</h3>
                 {profileTasks.completed.length === 0 ? (
-                  <p className="glass-text-muted text-sm">No completed tasks</p>
+                  <p className="glass-text-muted text-sm">{tr("No completed tasks")}</p>
                 ) : (
                   <div className="space-y-2">
                     {profileTasks.completed.map((task) => (
@@ -1821,7 +1822,7 @@ const handleUpdateFreelancerUsername = async () => {
                 // TASKER VIEW - Show ratings that TASKER received (from freelancers) = rating_type "tasker"
                 <div>
                   <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-lg font-semibold glass-text">⭐ Tasker Ratings</h3>
+                    <h3 className="text-lg font-semibold glass-text">{tr("⭐ Tasker Ratings")}</h3>
                     {(() => {
                       const taskerRatings = userRatings.filter((r) => r.rating_type === "tasker");
                       return taskerRatings.length > 0 ? (
@@ -1837,7 +1838,7 @@ const handleUpdateFreelancerUsername = async () => {
                   {(() => {
                     const taskerRatings = userRatings.filter((r) => r.rating_type === "tasker");
                     if (taskerRatings.length === 0) {
-                      return <p className="text-sm glass-text-muted">No tasker ratings yet. Complete tasks to receive ratings!</p>;
+                      return <p className="text-sm glass-text-muted">{tr("No tasker ratings yet. Complete tasks to receive ratings!")}</p>;
                     }
                     const rating = taskerRatings[0];
                     return (
@@ -1860,7 +1861,7 @@ const handleUpdateFreelancerUsername = async () => {
                 // FREELANCER VIEW - Show ratings that FREELANCER received (from taskers) = rating_type "freelancer"
                 <div>
                   <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-lg font-semibold glass-text">⭐ Freelancer Ratings</h3>
+                    <h3 className="text-lg font-semibold glass-text">{tr("⭐ Freelancer Ratings")}</h3>
                     {(() => {
                       const freelancerRatings = userRatings.filter((r) => r.rating_type === "freelancer");
                       return freelancerRatings.length > 0 ? (
@@ -1876,7 +1877,7 @@ const handleUpdateFreelancerUsername = async () => {
                   {(() => {
                     const freelancerRatings = userRatings.filter((r) => r.rating_type === "freelancer");
                     if (freelancerRatings.length === 0) {
-                      return <p className="text-sm glass-text-muted">No freelancer ratings yet. Complete tasks to receive ratings!</p>;
+                      return <p className="text-sm glass-text-muted">{tr("No freelancer ratings yet. Complete tasks to receive ratings!")}</p>;
                     }
                     const rating = freelancerRatings[0];
                     return (
@@ -1906,7 +1907,7 @@ const handleUpdateFreelancerUsername = async () => {
         <div className="fixed inset-0 glass-overlay flex items-center justify-center z-50 p-4">
           <div className="w-full max-w-md glass-modal p-6">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-lg font-bold glass-text">Verify & Complete Task</h2>
+              <h2 className="text-lg font-bold glass-text">{tr("Verify & Complete Task")}</h2>
               <button
                 onClick={() => setShowCompleteModal(false)}
                 className="glass-close"
@@ -1918,13 +1919,13 @@ const handleUpdateFreelancerUsername = async () => {
             {verifySuccess ? (
               <div className="text-center py-6">
                 <div className="text-5xl mb-3">✅</div>
-                <p className="text-green-400 font-semibold text-lg mb-1">Payment Verified!</p>
-                <p className="glass-text-muted text-sm">Task marked as completed. Redirecting to rating...</p>
+                <p className="text-green-400 font-semibold text-lg mb-1">{tr("Payment Verified!")}</p>
+                <p className="glass-text-muted text-sm">{tr("Task marked as completed. Redirecting to rating...")}</p>
               </div>
             ) : (
               <>
                 <div className="glass-card p-4 mb-4">
-                  <p className="text-sm glass-text-muted">Task</p>
+                  <p className="text-sm glass-text-muted">{tr("Task")}</p>
                   <p className="font-semibold glass-text">{completingTask.title}</p>
                   <p className="text-sm glass-text-muted mt-1">
                     Amount: <span className="text-yellow-400 font-bold">{completingTask.budget} π</span>
@@ -1944,11 +1945,11 @@ const handleUpdateFreelancerUsername = async () => {
                     type="text"
                     value={txidInput}
                     onChange={(e) => setTxidInput(e.target.value)}
-                    placeholder="Paste the blockchain transaction ID here"
+                    placeholder={tr("Paste the blockchain transaction ID here")}
                     className="glass-input w-full px-3 py-2 text-sm font-mono"
                   />
                   <p className="text-xs glass-text-muted mt-1">
-                    Find this in your Pi Wallet after sending payment.
+                    {tr("Find this in your Pi Wallet after sending payment.")}
                   </p>
                 </div>
 
@@ -1966,7 +1967,7 @@ const handleUpdateFreelancerUsername = async () => {
                   {verifyLoading ? (
                     <span className="flex items-center justify-center gap-2">
                       <span className="glass-loading w-4 h-4"></span>
-                      Verifying on blockchain...
+                      {tr("Verifying on blockchain...")}
                     </span>
                   ) : (
                     "Verify & Complete Task"
@@ -1974,7 +1975,7 @@ const handleUpdateFreelancerUsername = async () => {
                 </button>
 
                 <p className="text-xs glass-text-muted text-center mt-3">
-                  YASA Tasker will verify your payment on the Pi blockchain before completing the task.
+                  {tr("YASA Tasker will verify your payment on the Pi blockchain before completing the task.")}
                 </p>
               </>
             )}
@@ -2022,11 +2023,11 @@ const handleUpdateFreelancerUsername = async () => {
                 {profileView === "tasker" ? (
                   // TASKER VIEW - Show only ratings that TASKER received (rating_type = "tasker")
                   <div>
-                    <h3 className="text-lg font-semibold glass-text-accent mb-4">👤 Tasker Ratings</h3>
+                    <h3 className="text-lg font-semibold glass-text-accent mb-4">{tr("👤 Tasker Ratings")}</h3>
                     {(() => {
                       const taskerRatings = userRatings.filter((r) => r.rating_type === "tasker");
                       if (taskerRatings.length === 0) {
-                        return <p className="text-sm glass-text-muted">No tasker ratings yet</p>;
+                        return <p className="text-sm glass-text-muted">{tr("No tasker ratings yet")}</p>;
                       }
                       return (
                         <div className="space-y-3">
@@ -2065,11 +2066,11 @@ const handleUpdateFreelancerUsername = async () => {
                 ) : (
                   // FREELANCER VIEW - Show only ratings that FREELANCER received (rating_type = "freelancer")
                   <div>
-                    <h3 className="text-lg font-semibold glass-text-accent mb-4">💼 Freelancer Ratings</h3>
+                    <h3 className="text-lg font-semibold glass-text-accent mb-4">{tr("💼 Freelancer Ratings")}</h3>
                     {(() => {
                       const freelancerRatings = userRatings.filter((r) => r.rating_type === "freelancer");
                       if (freelancerRatings.length === 0) {
-                        return <p className="text-sm glass-text-muted">No freelancer ratings yet</p>;
+                        return <p className="text-sm glass-text-muted">{tr("No freelancer ratings yet")}</p>;
                       }
                       return (
                         <div className="space-y-3">
@@ -2108,7 +2109,7 @@ const handleUpdateFreelancerUsername = async () => {
                 )}
               </div>
             ) : (
-              <p className="text-center glass-text-muted">No ratings yet</p>
+              <p className="text-center glass-text-muted">{tr("No ratings yet")}</p>
             )}
           </div>
         </div>
@@ -2120,7 +2121,7 @@ const handleUpdateFreelancerUsername = async () => {
       {/* POST TASK FORM */}
       <div className="w-full max-w-3xl glass-panel p-6 mb-8">
         <h2 className="text-lg font-semibold mb-4 glass-text">
-          {form.id ? "Edit Task" : "Post a Task"}
+          {form.id ? tr("Edit Task") : tr("Post a Task")}
         </h2>
         {message && <p className="text-sm glass-text-muted mb-3">{message}</p>}
         <form
@@ -2129,7 +2130,7 @@ const handleUpdateFreelancerUsername = async () => {
         >
           <input
             type="text"
-            placeholder="Task title"
+            placeholder={tr("Task title")}
             value={form.title}
             onChange={(e) =>
               setForm({ ...form, title: e.target.value })
@@ -2139,7 +2140,7 @@ const handleUpdateFreelancerUsername = async () => {
           />
           <div className="relative">
             <textarea
-              placeholder="Task description — what do you need done?"
+              placeholder={tr("Task description — what do you need done?")}
               value={form.description}
               onChange={(e) => {
                 setForm({ ...form, description: e.target.value });
@@ -2177,15 +2178,15 @@ const handleUpdateFreelancerUsername = async () => {
                 setAiDescLoading(false);
               }}
               className="absolute top-2 right-2 inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-white/10 text-white/75 border border-white/15 hover:bg-white/15 transition disabled:opacity-40 disabled:cursor-not-allowed"
-              title={!AI_ENABLED ? "AI tools are in development" : !form.title.trim() ? "Add a title first" : "Generate description with AI"}
+              title={!AI_ENABLED ? "AI tools are in development" : !form.title.trim() ? tr("Add a title first") : tr("Generate description with AI")}
             >
               <Sparkles size={12} />
-              {aiDescLoading ? "..." : AI_ENABLED ? "AI Help" : "AI · Soon"}
+              {aiDescLoading ? "..." : AI_ENABLED ? tr("AI Help") : tr("AI · Soon")}
             </button>
           </div>
           {aiDescSuggestion && (
             <div className="glass-card p-3 border border-yellow-500/30 space-y-2">
-              <p className="text-xs text-yellow-400 font-semibold">✨ AI Suggestion</p>
+              <p className="text-xs text-yellow-400 font-semibold">{tr("✨ AI Suggestion")}</p>
               <p className="text-sm glass-text">{aiDescSuggestion}</p>
               <div className="flex gap-2">
                 <button
@@ -2193,7 +2194,7 @@ const handleUpdateFreelancerUsername = async () => {
                   onClick={() => { setForm({ ...form, description: aiDescSuggestion }); setAiDescSuggestion(null); }}
                   className="glass-button glass-button-primary text-xs px-3 py-1"
                 >
-                  Use This
+                  {tr("Use This")}
                 </button>
                 <button
                   type="button"
@@ -2212,7 +2213,7 @@ const handleUpdateFreelancerUsername = async () => {
             }
             className="w-full glass-select px-4 py-2 text-sm"
           >
-            <option value="">Select a category</option>
+            <option value="">{tr("Select a category")}</option>
             {categories.filter(cat => cat !== "all").map((cat) => (
               <option key={cat} value={cat}>
                 {cat.charAt(0).toUpperCase() + cat.slice(1)}
@@ -2221,7 +2222,7 @@ const handleUpdateFreelancerUsername = async () => {
           </select>
           <input
             type="number"
-            placeholder="Budget (in π)"
+            placeholder={tr("Budget (in π)")}
             value={form.budget || ""}
             onChange={(e) =>
               setForm({ ...form, budget: e.target.value })
@@ -2239,14 +2240,14 @@ const handleUpdateFreelancerUsername = async () => {
 
           {/* Completion Type */}
           <div className="space-y-1">
-            <label className="text-xs glass-text-muted">Task Completion Type</label>
+            <label className="text-xs glass-text-muted">{tr("Task Completion Type")}</label>
             <select
               value={form.completion_type}
               onChange={(e) => setForm({ ...form, completion_type: e.target.value })}
               className="w-full glass-select px-4 py-2 text-sm"
             >
               <option value="ai_plus_human">⚡ AI + Human (Recommended)</option>
-              <option value="human_only">👤 Human Only</option>
+              <option value="human_only">{tr("👤 Human Only")}</option>
             </select>
             <p className="text-xs glass-text-muted">
               {form.completion_type === "ai_plus_human"
@@ -2258,8 +2259,8 @@ const handleUpdateFreelancerUsername = async () => {
           {/* AI Allowed Toggle */}
           <div className="flex items-center justify-between py-2 px-3 glass-card">
             <div>
-              <p className="text-sm glass-text">Allow AI assistance?</p>
-              <p className="text-xs glass-text-muted">Workers can use built-in AI tools</p>
+              <p className="text-sm glass-text">{tr("Allow AI assistance?")}</p>
+              <p className="text-xs glass-text-muted">{tr("Workers can use built-in AI tools")}</p>
             </div>
             <button
               type="button"
@@ -2276,11 +2277,11 @@ const handleUpdateFreelancerUsername = async () => {
 
           {/* Task Location */}
           <div className="space-y-2">
-            <label className="text-xs glass-text-muted">Task Location</label>
+            <label className="text-xs glass-text-muted">{tr("Task Location")}</label>
             <div className="flex items-center justify-between py-2 px-3 glass-card">
               <div>
-                <p className="text-sm glass-text">Remote / Online Task?</p>
-                <p className="text-xs glass-text-muted">Can be completed from anywhere</p>
+                <p className="text-sm glass-text">{tr("Remote / Online Task?")}</p>
+                <p className="text-xs glass-text-muted">{tr("Can be completed from anywhere")}</p>
               </div>
               <button
                 type="button"
@@ -2297,7 +2298,7 @@ const handleUpdateFreelancerUsername = async () => {
                   onChange={(e) => setForm({ ...form, location_continent: e.target.value, location_country: "", location_region: "", location_city: "", location_suburb: "" })}
                   className="w-full glass-select px-4 py-2 text-sm"
                 >
-                  <option value="">Select continent</option>
+                  <option value="">{tr("Select continent")}</option>
                   {CONTINENTS.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 {form.location_continent && (
@@ -2306,14 +2307,14 @@ const handleUpdateFreelancerUsername = async () => {
                     onChange={(e) => setForm({ ...form, location_country: e.target.value, location_region: "", location_city: "", location_suburb: "" })}
                     className="w-full glass-select px-4 py-2 text-sm"
                   >
-                    <option value="">Select country</option>
+                    <option value="">{tr("Select country")}</option>
                     {(COUNTRIES_BY_CONTINENT[form.location_continent] || []).map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 )}
                 {form.location_country && (
                   <input
                     type="text"
-                    placeholder="Region / State (optional)"
+                    placeholder={tr("Region / State (optional)")}
                     value={form.location_region}
                     onChange={(e) => setForm({ ...form, location_region: e.target.value })}
                     className="w-full glass-input px-4 py-2 text-sm"
@@ -2322,7 +2323,7 @@ const handleUpdateFreelancerUsername = async () => {
                 {form.location_country && (
                   <input
                     type="text"
-                    placeholder="City"
+                    placeholder={tr("City")}
                     value={form.location_city}
                     onChange={(e) => setForm({ ...form, location_city: e.target.value })}
                     className="w-full glass-input px-4 py-2 text-sm"
@@ -2331,7 +2332,7 @@ const handleUpdateFreelancerUsername = async () => {
                 {form.location_city && (
                   <input
                     type="text"
-                    placeholder="Suburb / Area (optional)"
+                    placeholder={tr("Suburb / Area (optional)")}
                     value={form.location_suburb}
                     onChange={(e) => setForm({ ...form, location_suburb: e.target.value })}
                     className="w-full glass-input px-4 py-2 text-sm"
@@ -2345,7 +2346,7 @@ const handleUpdateFreelancerUsername = async () => {
             type="submit"
             className="w-full glass-button glass-button-primary py-2"
           >
-            {form.id ? "Update Task" : "Post Task"}
+            {form.id ? tr("Update Task") : tr("Post Task")}
           </button>
         </form>
       </div>
@@ -2354,7 +2355,7 @@ const handleUpdateFreelancerUsername = async () => {
       <div className="w-full max-w-3xl glass-panel p-6">
         <div className="mb-4 space-y-2">
           <div className="flex justify-between items-center">
-            <h2 className="section-title">Available tasks</h2>
+            <h2 className="section-title">{tr("Available tasks")}</h2>
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
@@ -2373,8 +2374,8 @@ const handleUpdateFreelancerUsername = async () => {
               onChange={(e) => { setLocationFilter(e.target.value); setCountryFilter(""); }}
               className="glass-select px-3 py-1 text-sm flex-1 min-w-0"
             >
-              <option value="">All locations</option>
-              <option value="remote">Remote only</option>
+              <option value="">{tr("All locations")}</option>
+              <option value="remote">{tr("Remote only")}</option>
               {CONTINENTS.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
             {locationFilter && locationFilter !== "remote" && (
@@ -2383,7 +2384,7 @@ const handleUpdateFreelancerUsername = async () => {
                 onChange={(e) => setCountryFilter(e.target.value)}
                 className="glass-select px-3 py-1 text-sm flex-1 min-w-0"
               >
-                <option value="">All Countries</option>
+                <option value="">{tr("All Countries")}</option>
                 {(COUNTRIES_BY_CONTINENT[locationFilter] || []).map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             )}
@@ -2391,7 +2392,7 @@ const handleUpdateFreelancerUsername = async () => {
         </div>
 
         {tasks.length === 0 ? (
-          <p className="glass-text-muted text-sm">No tasks found.</p>
+          <p className="glass-text-muted text-sm">{tr("No tasks found.")}</p>
         ) : (
           <div className="space-y-4">
             {tasks
@@ -2420,19 +2421,19 @@ const handleUpdateFreelancerUsername = async () => {
                       <CalendarDays size={12} /> {new Date(task.deadline).toLocaleDateString()}
                     </span>
                     {task.ai_allowed ? (
-                      <span className="tag"><Sparkles size={12} /> AI allowed</span>
+                      <span className="tag"><Sparkles size={12} /> {tr("AI allowed")}</span>
                     ) : (
-                      <span className="tag"><UserRound size={12} /> Human only</span>
+                      <span className="tag"><UserRound size={12} /> {tr("Human only")}</span>
                     )}
                     {task.is_remote === false ? (
                       <span className="tag">
                         <MapPin size={12} /> {[task.location_city, task.location_country].filter(Boolean).join(", ") || task.location_continent}
                       </span>
                     ) : (
-                      <span className="tag"><Globe size={12} /> Remote</span>
+                      <span className="tag"><Globe size={12} /> {tr("Remote")}</span>
                     )}
                     {task.status === "completed" && (
-                      <span className="tag text-white/50"><Lock size={12} /> Closed</span>
+                      <span className="tag text-white/50"><Lock size={12} /> {tr("Closed")}</span>
                     )}
                   </div>
                 </div>
@@ -2498,7 +2499,7 @@ const handleUpdateFreelancerUsername = async () => {
                   onClick={() => pictureInputRef.current?.click()}
                   className="w-full glass-button glass-button-primary px-4 py-2 text-sm font-semibold mb-3"
                 >
-                  Change Profile Picture
+                  {tr("Change Profile Picture")}
                 </button>
                 <input
                   ref={pictureInputRef}
@@ -2519,7 +2520,7 @@ const handleUpdateFreelancerUsername = async () => {
               </>
             ) : (
               <>
-                <h3 className="text-lg font-semibold mb-4 glass-text">Crop Your Picture</h3>
+                <h3 className="text-lg font-semibold mb-4 glass-text">{tr("Crop Your Picture")}</h3>
                 <div className="relative w-48 h-48 glass-panel rounded-full overflow-hidden mb-4">
                   <img
                     src={pictureToEdit || ""}
@@ -2533,7 +2534,7 @@ const handleUpdateFreelancerUsername = async () => {
 
                 <div className="w-full space-y-3 mb-4">
                   <div>
-                    <label className="text-xs glass-text-muted">Zoom</label>
+                    <label className="text-xs glass-text-muted">{tr("Zoom")}</label>
                     <input
                       type="range"
                       min="1"
@@ -2545,7 +2546,7 @@ const handleUpdateFreelancerUsername = async () => {
                     />
                   </div>
                   <div>
-                    <label className="text-xs glass-text-muted">X Position</label>
+                    <label className="text-xs glass-text-muted">{tr("X Position")}</label>
                     <input
                       type="range"
                       min="-100"
@@ -2556,7 +2557,7 @@ const handleUpdateFreelancerUsername = async () => {
                     />
                   </div>
                   <div>
-                    <label className="text-xs glass-text-muted">Y Position</label>
+                    <label className="text-xs glass-text-muted">{tr("Y Position")}</label>
                     <input
                       type="range"
                       min="-100"
@@ -2585,7 +2586,7 @@ const handleUpdateFreelancerUsername = async () => {
                     onClick={async () => {
                       if (!pictureToEdit || !user?.id) return;
                       try {
-                        setMessage("⏳ Processing image...");
+                        setMessage(tr("⏳ Processing image..."));
                         const canvas = canvasRef.current;
                         if (!canvas) return;
 
@@ -2618,7 +2619,7 @@ const handleUpdateFreelancerUsername = async () => {
                                 .upload(fileName, blob);
 
                               if (uploadError) {
-                                setMessage("❌ Upload failed: " + uploadError.message);
+                                setMessage(tr("❌ Upload failed: ") + uploadError.message);
                                 return;
                               }
 
@@ -2632,22 +2633,22 @@ const handleUpdateFreelancerUsername = async () => {
                                 .eq("id", user.id);
 
                               if (updateError) {
-                                setMessage("❌ Failed to update profile: " + updateError.message);
+                                setMessage(tr("❌ Failed to update profile: ") + updateError.message);
                               } else {
                                 setUser({ ...user, avatar_url: data.publicUrl });
-                                setMessage("✅ Profile picture updated!");
+                                setMessage(tr("✅ Profile picture updated!"));
                                 setShowPictureModal(false);
                                 setPictureToEdit(null);
                                 setCropMode(false);
                               }
                             } catch (err) {
-                              setMessage("❌ Error: " + (err as any).message);
+                              setMessage(tr("❌ Error: ") + (err as any).message);
                             }
                           });
                         };
                         img.src = pictureToEdit;
                       } catch (err) {
-                        setMessage("❌ Error: " + (err as any).message);
+                        setMessage(tr("❌ Error: ") + (err as any).message);
                       }
                     }}
                     className="flex-1 glass-button glass-button-primary px-3 py-2 text-sm font-semibold"
@@ -2670,7 +2671,7 @@ const handleUpdateFreelancerUsername = async () => {
               className="absolute top-4 right-4 glass-text-muted hover:text-white text-xl"
             >✕</button>
 
-            <h2 className="text-lg font-bold glass-text mb-1">📋 Review Submission</h2>
+            <h2 className="text-lg font-bold glass-text mb-1">{tr("📋 Review Submission")}</h2>
             <p className="text-sm glass-text-muted mb-4">{reviewingTask.title}</p>
 
             {/* Submission meta */}
@@ -2686,16 +2687,16 @@ const handleUpdateFreelancerUsername = async () => {
               </div>
               <div className="ml-auto flex gap-2">
                 {reviewingSubmission.used_ai && (
-                  <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full">⚡ AI Assisted</span>
+                  <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full">{tr("⚡ AI Assisted")}</span>
                 )}
-                <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full">👤 Human Reviewed</span>
+                <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full">{tr("👤 Human Reviewed")}</span>
               </div>
             </div>
 
             {/* Content */}
             {reviewingSubmission.content && (
               <div className="mb-4">
-                <p className="text-xs glass-text-muted mb-1">Submitted Work</p>
+                <p className="text-xs glass-text-muted mb-1">{tr("Submitted Work")}</p>
                 <div className="glass-card p-3 max-h-48 overflow-y-auto">
                   <p className="text-sm glass-text whitespace-pre-wrap">{reviewingSubmission.content}</p>
                 </div>
@@ -2725,7 +2726,7 @@ const handleUpdateFreelancerUsername = async () => {
                 disabled={submissionReviewLoading}
                 className="w-full glass-button glass-button-success py-2 text-sm font-semibold disabled:opacity-50"
               >
-                ✅ Accept Submission
+                {tr("✅ Accept Submission")}
               </button>
 
               {/* Request Revision */}
@@ -2734,7 +2735,7 @@ const handleUpdateFreelancerUsername = async () => {
                   <textarea
                     value={revisionNote}
                     onChange={(e) => setRevisionNote(e.target.value)}
-                    placeholder="Explain what needs to be changed..."
+                    placeholder={tr("Explain what needs to be changed...")}
                     className="w-full glass-input px-3 py-2 text-sm resize-none"
                     rows={3}
                   />
@@ -2747,7 +2748,7 @@ const handleUpdateFreelancerUsername = async () => {
                   </button>
                 </div>
               ) : (
-                <p className="text-xs text-orange-400 text-center">Maximum revisions reached — Accept or Dispute</p>
+                <p className="text-xs text-orange-400 text-center">{tr("Maximum revisions reached — Accept or Dispute")}</p>
               )}
 
               {/* Dispute */}
@@ -2756,26 +2757,26 @@ const handleUpdateFreelancerUsername = async () => {
                   onClick={() => setShowDisputeInput(true)}
                   className="w-full glass-button py-2 text-sm text-red-400"
                 >
-                  🚩 Raise Dispute
+                  {tr("🚩 Raise Dispute")}
                 </button>
               ) : (
                 <div className="space-y-2 border border-red-500/30 rounded-lg p-3">
-                  <p className="text-xs text-red-400">Describe the issue — an admin will review:</p>
+                  <p className="text-xs text-red-400">{tr("Describe the issue — an admin will review:")}</p>
                   <textarea
                     value={disputeReason}
                     onChange={(e) => setDisputeReason(e.target.value)}
-                    placeholder="Describe why this submission is unacceptable..."
+                    placeholder={tr("Describe why this submission is unacceptable...")}
                     className="w-full glass-input px-3 py-2 text-sm resize-none"
                     rows={3}
                   />
                   <div className="flex gap-2">
-                    <button onClick={() => setShowDisputeInput(false)} className="flex-1 glass-button py-2 text-xs">Cancel</button>
+                    <button onClick={() => setShowDisputeInput(false)} className="flex-1 glass-button py-2 text-xs">{tr("Cancel")}</button>
                     <button
                       onClick={handleDisputeSubmission}
                       disabled={submissionReviewLoading || !disputeReason.trim()}
                       className="flex-1 glass-button py-2 text-xs text-red-400 border-red-500/30 disabled:opacity-50"
                     >
-                      Confirm Dispute
+                      {tr("Confirm Dispute")}
                     </button>
                   </div>
                 </div>
@@ -2793,9 +2794,9 @@ const handleUpdateFreelancerUsername = async () => {
         <div className="fixed inset-0 glass-overlay flex items-center justify-center z-50 p-4">
           <div className="w-full max-w-sm glass-modal p-6 flex flex-col items-center text-center gap-4">
             <div className="text-4xl">🔒</div>
-            <h2 className="text-lg font-bold glass-text">Membership Expired</h2>
+            <h2 className="text-lg font-bold glass-text">{tr("Membership Expired")}</h2>
             <p className="glass-text-muted text-sm">
-              Your membership has expired. Please purchase a membership to continue posting tasks, applying to tasks, and using AI tools.
+              {tr("Your membership has expired. Please purchase a membership to continue posting tasks, applying to tasks, and using AI tools.")}
             </p>
             <div className="flex flex-col gap-2 w-full">
               <a
@@ -2803,13 +2804,13 @@ const handleUpdateFreelancerUsername = async () => {
                 className="glass-button glass-button-primary w-full py-2 text-sm text-center"
                 onClick={() => setShowMembershipModal(false)}
               >
-                Purchase Membership
+                {tr("Purchase Membership")}
               </a>
               <button
                 onClick={() => setShowMembershipModal(false)}
                 className="glass-button w-full py-2 text-sm text-white/60"
               >
-                Continue Browsing
+                {tr("Continue Browsing")}
               </button>
             </div>
           </div>
