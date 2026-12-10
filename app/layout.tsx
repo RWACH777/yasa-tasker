@@ -58,6 +58,16 @@ useEffect(() => {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <title>YASA Tasker</title>
+        <meta name="description" content="Post tasks, chat in real time and pay in Pi. A task marketplace for the Pi community." />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#060a0e" />
+        <meta property="og:title" content="YASA Tasker" />
+        <meta property="og:description" content="Post tasks, chat in real time and pay in Pi." />
+        <meta property="og:image" content="/yasa-logo-2.png" />
+        <link rel="icon" href="/favicon.ico" />
+      </head>
       <body className="bg-gray-950 text-gray-100">
         {/* ✅ Load Pi SDK before anything interactive */}
         <Script

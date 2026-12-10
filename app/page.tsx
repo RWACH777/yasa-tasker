@@ -28,6 +28,12 @@ export default function Home() {
   const [showMembershipModal, setShowMembershipModal] = useState(false);
   const [membershipStatus, setMembershipStatus] = useState<any>(null);
   const [autoRedirecting, setAutoRedirecting] = useState(false);
+  // Pi sign-in only works inside Pi Browser; elsewhere (PiNet, other browsers) we
+  // point visitors to the public task list instead of a dead button.
+  const [outsidePiBrowser, setOutsidePiBrowser] = useState(false);
+  useEffect(() => {
+    setOutsidePiBrowser(!isMockMode() && !/PiBrowser/i.test(navigator.userAgent));
+  }, []);
 
   // On mount: Check for existing session and inject mock Pi SDK
   useEffect(() => {
@@ -132,7 +138,6 @@ export default function Home() {
           body: JSON.stringify({ accessToken, pi_uid, username, avatar_url, wallet_address }),
         });
         result = await response.json();
-        console.log("🔵 /api/login response:", { ok: response.ok, status: response.status, result });
       } catch (fetchError: any) {
         console.error("❌ Network error calling /api/login:", fetchError);
         // Friendly message is shown in the catch below
@@ -148,7 +153,6 @@ export default function Home() {
       }
 
       step = "Setting session";
-      console.log("✅ User synced with Supabase:", result);
       username = result.user?.username ?? username;
       pi_uid = result.user?.pi_uid ?? pi_uid;
 
@@ -183,7 +187,6 @@ export default function Home() {
         localStorage.setItem("pi_user", JSON.stringify(userData));
         console.log(" Saved pi_user and login flags");
       } else {
-        console.error(" Missing tokens in result:", result);
         // Friendly message is shown in the catch below
         throw new Error("No tokens received from server");
       }
@@ -218,8 +221,8 @@ export default function Home() {
       console.error(" Pi login error at step [" + step + "]:", err);
       notify(
         step === "Pi.authenticate"
-          ? "Pi sign-in was cancelled or didn't finish. Please tap Login with Pi again."
-          : "We couldn't log you in this time. Please try again in a moment.",
+          ? tr("Pi sign-in was cancelled or didn't finish. Please tap Login with Pi again.")
+          : tr("We couldn't log you in this time. Please try again in a moment."),
         "error",
         { step, err }
       );
@@ -388,6 +391,18 @@ export default function Home() {
                 ? tr("Login with Pi")
                 : tr("Loading Pi SDK...")}
             </button>
+          )}
+
+          {outsidePiBrowser && !autoRedirecting && (
+            <p className="mt-3 max-w-[260px] text-xs leading-relaxed text-white/70">
+              {tr("Sign-in works in Pi Browser. You can still explore open tasks here.")}
+            </p>
+          )}
+
+          {!autoRedirecting && (
+            <Link href="/explore" className="business-link mt-3">
+              {tr("Explore open tasks")} →
+            </Link>
           )}
         </div>
         </Tilt3D>

@@ -51,7 +51,6 @@ export async function POST(req: Request) {
         throw e;
       }
     }
-    console.log("🔵 LOGIN API:", { username, pi_uid, hasWallet: !!wallet_address });
 
     step = "Checking env vars";
 
@@ -75,14 +74,12 @@ export async function POST(req: Request) {
 
     step = "Checking existing user";
     // 2️⃣ Check if user exists by email OR by pi_uid in profiles
-    console.log("📋 Checking for existing user with email:", email);
     const adminClient = getAdminClient();
     if (!adminClient) {
       throw new Error("Failed to initialize Supabase admin client at step: " + step);
     }
     
     // First, try to find user by checking profiles table for pi_uid
-    console.log("📋 Also checking profiles for pi_uid:", pi_uid);
     const { data: existingProfile, error: profileLookupError } = await adminClient
       .from("profiles")
       .select("id, pi_uid, email")
@@ -96,13 +93,11 @@ export async function POST(req: Request) {
     let existingUser = null;
     
     if (existingProfile) {
-      console.log("✅ Found existing profile by pi_uid:", existingProfile.id);
       // Get the auth user directly by ID
       try {
         const { data: userData, error: userError } = await adminClient.auth.admin.getUserById(existingProfile.id);
         if (!userError && userData?.user) {
           existingUser = userData.user;
-          console.log("✅ Found auth user by ID:", existingUser.id);
         } else if (userError) {
           console.error("❌ Error getting user by ID:", userError);
         }
@@ -113,7 +108,6 @@ export async function POST(req: Request) {
     
     // If not found by profile ID, search by email
     if (!existingUser) {
-      console.log("📋 Searching for user by email:", email);
       const { data: userList, error: listError } = await adminClient.auth.admin.listUsers();
       
       if (listError) {
@@ -123,18 +117,15 @@ export async function POST(req: Request) {
       
       existingUser = userList.users.find((u) => u.email === email);
       if (existingUser) {
-        console.log("✅ Found auth user by email:", existingUser.id);
       }
     }
     
-    console.log("👤 Final existing user found:", !!existingUser, existingUser ? `(ID: ${existingUser.id}, Email: ${existingUser.email})` : "");
 
     step = "Creating user if needed";
     // 3️⃣ Create user if missing
     let newUser = null;
 
     if (!existingUser) {
-      console.log("➕ Creating new user with email:", email);
       let createResult;
       try {
         createResult = await adminClient.auth.admin.createUser({
@@ -151,11 +142,9 @@ export async function POST(req: Request) {
         // If user already exists, fetch them instead of failing
         const errorMsg = createResult.error.message || "";
         if (errorMsg.includes("already been registered") || errorMsg.includes("already exists")) {
-          console.log("⚠️ User already exists, fetching existing user...");
           
           // If we already found the profile earlier, use getUserById
           if (existingProfile) {
-            console.log("📋 Using existing profile ID from earlier lookup:", existingProfile.id);
             try {
               const { data: userData2, error: userError2 } = await adminClient.auth.admin.getUserById(existingProfile.id);
               if (!userError2 && userData2?.user) {
@@ -178,7 +167,6 @@ export async function POST(req: Request) {
           if (!existingUser) {
             throw new Error("Could not find existing user after create conflict (tried profile ID and email). The user may exist with a different email format or the profile ID doesn't match any auth user.");
           }
-          console.log("✅ Found existing user:", existingUser.id);
         } else {
           console.error("❌ Error creating user:", createResult.error);
           throw new Error(`Failed to create user: ${createResult.error.message || JSON.stringify(createResult.error)}`);
@@ -188,16 +176,13 @@ export async function POST(req: Request) {
         if (!newUser) {
           throw new Error("createUser returned no user data");
         }
-        console.log("✅ New user created:", newUser.id);
       }
     }
 
     const authUser = existingUser || newUser;
-    console.log("✅ Auth user:", authUser.id);
 
     step = "Generating magic link";
     // 4️⃣ Generate a magic link and immediately use it to create a session
-    console.log("🔗 Generating magic link for:", email);
     const { data: linkData, error: linkErr } = await adminClient.auth.admin.generateLink({
       type: "magiclink",
       email,
@@ -208,15 +193,12 @@ export async function POST(req: Request) {
       throw linkErr;
     }
 
-    console.log("📋 Magic link generated");
 
     // Extract the hashed token directly from the response
     const hashedToken = linkData?.properties?.hashed_token;
     if (!hashedToken) throw new Error("No hashed token in magic link response");
 
-    console.log("🔐 Using hashed token to create session");
     const verifyUrl = `${supabaseUrl}/auth/v1/verify`;
-    console.log("🌐 Calling verify endpoint:", verifyUrl);
 
     step = "Verifying session";
     // 5️⃣ Use the hashed token to create a session via the REST API
@@ -233,14 +215,9 @@ export async function POST(req: Request) {
     });
 
     const sessionData = await sessionResponse.json();
-    console.log("📦 Session verification result:", { 
-      status: sessionResponse.status, 
-      ok: sessionResponse.ok,
-      hasAccessToken: !!(sessionData.access_token || sessionData.session?.access_token)
-    });
 
     if (!sessionResponse.ok) {
-      console.error("❌ Session verification failed:", sessionData);
+      console.error("❌ Session verification failed:", sessionResponse.status);
       throw new Error(`Session verification failed at step [${step}]: ${sessionData.error_description || sessionData.error}`);
     }
 
@@ -249,11 +226,10 @@ export async function POST(req: Request) {
     const refresh_token = sessionData.refresh_token || sessionData.session?.refresh_token;
 
     if (!access_token || !refresh_token) {
-      console.error("❌ No tokens in session response:", sessionData);
+      console.error("❌ No tokens in session response");
       throw new Error(`Failed to extract tokens from session at step [${step}]`);
     }
 
-    console.log("✅ Session tokens obtained successfully");
 
     step = "Upserting profile";
     // 6️⃣ Update or insert profile
@@ -280,7 +256,6 @@ export async function POST(req: Request) {
       throw new Error(`Profile upsert failed at step [${step}]: ${profileErr.message}`);
     }
 
-    console.log("✅ Profile upserted successfully");
 
     step = "Ensuring membership";
     const { data: existingMembership, error: membershipLookupError } = await adminClient
