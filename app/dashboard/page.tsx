@@ -1515,10 +1515,10 @@ const handleUpdateFreelancerUsername = async () => {
           <div className="glass-modal p-6 max-w-sm w-full">
             <h3 className="font-semibold glass-text mb-3">{tr("🔐 Wallet Address Privacy")}</h3>
             <ul className="text-xs glass-text-muted space-y-2 mb-4 list-none">
-              <li>{tr("• Only you can view and edit your wallet address.")}</li>
-              <li>{tr("• Other users cannot view or access your wallet address.")}</li>
+              <li>{tr("• Only you can edit your wallet address.")}</li>
+              <li>{tr("• Only the tasker of a task you're approved for can see it, so they can pay you.")}</li>
               <li>{tr("• YASA Tasker acts as the secure bridge — your address is used only to receive task payments.")}</li>
-              <li>{tr("• Your wallet address is never publicly displayed or shared.")}</li>
+              <li>{tr("• Your wallet address is never shown publicly.")}</li>
               <li>{tr("• Your wallet info prepares your account for future automatic A2U payments when Pi enables this.")}</li>
             </ul>
             <div className="flex gap-2">
@@ -1641,7 +1641,7 @@ const handleUpdateFreelancerUsername = async () => {
 
                 {!walletData?.wallet_address && (
                   <p className="text-[10px] glass-text-muted/60 mt-2">
-                    {tr("🔒 Encrypted and private. Only you can see this. Used only to receive task payments.")}
+                    {tr("🔒 Stored encrypted. Only you and the tasker paying you can see this. Used only to receive task payments.")}
                   </p>
                 )}
               </div>
