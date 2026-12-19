@@ -528,4 +528,17 @@ export const FR: Record<string, string> = {
   "Pi sign-in was cancelled or didn't finish. Please tap Login with Pi again.": "La connexion Pi a été annulée ou n'a pas abouti. Touchez à nouveau « Se connecter avec Pi ».",
   "We couldn't log you in this time. Please try again in a moment.": "Nous n'avons pas pu vous connecter cette fois. Réessayez dans un instant.",
   "No open tasks right now. Sign in with Pi and post the first one.": "Aucune tâche ouverte pour le moment. Connectez-vous avec Pi et publiez la première.",
+  // Pi smart-contract subscriptions (hidden)
+  "Your membership is active.": "Votre abonnement est actif.",
+  "It renews automatically. You can cancel any time in Pi Wallet.": "Il se renouvelle automatiquement. Vous pouvez l'annuler à tout moment dans Pi Wallet.",
+  "The subscription didn't go through. Please try again.": "L'abonnement n'a pas abouti. Veuillez réessayer.",
+  "Recommended": "Recommandé",
+  "Subscribe with Pi smart contract": "S'abonner avec le contrat intelligent Pi",
+  "Pay monthly in Pi through Pi's own subscription contract. It renews automatically, and you can cancel any time in Pi Wallet. No memo or transaction ID to copy.": "Payez chaque mois en Pi grâce au contrat d'abonnement officiel de Pi. Il se renouvelle automatiquement et vous pouvez l'annuler à tout moment dans Pi Wallet. Aucun mémo ni identifiant de transaction à copier.",
+  "Waiting for Pi Wallet...": "En attente de Pi Wallet...",
+  "Subscribe with Pi": "S'abonner avec Pi",
+  "This task is completed.": "Cette tâche est terminée.",
+  "This task has already been given to a freelancer.": "Cette tâche a déjà été confiée à un freelance.",
+  "Completed": "Terminée",
+  "In progress": "En cours",
 };

@@ -8,6 +8,8 @@ import { supabase } from "@/lib/supabaseClient";
 import { piPay } from "@/lib/piClient";
 import Link from "next/link";
 import { notify } from "@/lib/toast";
+import { PI_SUBSCRIPTIONS_ENABLED } from "@/lib/membership";
+import { subscribeToMembership } from "@/lib/piSubscription";
 
 const ADMIN_USER_IDS = [
   "6c392b2f-aa45-4943-b610-0331e480daea",
@@ -25,6 +27,8 @@ export default function MembershipPage() {
   const [submitted, setSubmitted] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentProcessing, setPaymentProcessing] = useState(false);
+  const [subscribing, setSubscribing] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
@@ -80,6 +84,22 @@ export default function MembershipPage() {
       notify(err?.cancelled ? tr("Payment cancelled.") : tr("The payment didn't go through. Please try again."), err?.cancelled ? "info" : "error", err);
     } finally {
       setPaymentProcessing(false);
+    }
+  };
+
+  // Hidden option: Pi smart-contract subscription (see docs/PI_SUBSCRIPTIONS.md).
+  const startSubscription = async () => {
+    setSubscribing(true);
+    try {
+      await subscribeToMembership();
+      setSubscribed(true);
+      setMembership((m: any) => ({ ...(m || {}), status: "active", last_paid_at: new Date().toISOString() }));
+      notify(tr("Your membership is active."), "success");
+    } catch (err: any) {
+      console.error("Subscription failed:", err);
+      notify(tr("The subscription didn't go through. Please try again."), "error", err);
+    } finally {
+      setSubscribing(false);
     }
   };
 
@@ -166,7 +186,12 @@ export default function MembershipPage() {
             </div>
           </div>
 
-          {submitted ? (
+          {subscribed ? (
+            <div className="text-center py-4">
+              <p className="text-white font-medium">{tr("Your membership is active.")}</p>
+              <p className="text-white/60 text-sm mt-2">{tr("It renews automatically. You can cancel any time in Pi Wallet.")}</p>
+            </div>
+          ) : submitted ? (
             <div className="text-center py-4">
               <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                 <svg className="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -180,6 +205,23 @@ export default function MembershipPage() {
             </div>
           ) : (
             <>
+              {PI_SUBSCRIPTIONS_ENABLED && (
+                <div className="rounded-xl p-4 mb-6 border border-amber-300/40 bg-amber-300/10">
+                  <span className="text-[11px] uppercase tracking-wide text-amber-200 font-semibold">{tr("Recommended")}</span>
+                  <h3 className="text-white font-medium mt-1">{tr("Subscribe with Pi smart contract")}</h3>
+                  <p className="text-white/70 text-sm mt-1 mb-3">
+                    {tr("Pay monthly in Pi through Pi's own subscription contract. It renews automatically, and you can cancel any time in Pi Wallet. No memo or transaction ID to copy.")}
+                  </p>
+                  <button
+                    onClick={startSubscription}
+                    disabled={subscribing}
+                    className="w-full bg-amber-300 hover:bg-amber-200 text-gray-900 font-semibold py-3 px-6 rounded-xl transition-all disabled:opacity-50"
+                  >
+                    {subscribing ? tr("Waiting for Pi Wallet...") : tr("Subscribe with Pi")}
+                  </button>
+                </div>
+              )}
+
               {/* Payment Instructions */}
               <div className="bg-blue-500/10 rounded-xl p-4 mb-6 border border-blue-500/20">
                 <h3 className="text-blue-400 font-medium mb-2">{tr("Payment Instructions")}</h3>
