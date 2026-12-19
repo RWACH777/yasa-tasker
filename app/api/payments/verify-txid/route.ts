@@ -171,7 +171,7 @@ export async function POST(req: Request) {
 
     // Persist server-side, conditionally (idempotent). The client no longer writes tasks/transactions.
     const now = new Date().toISOString();
-    const { data: updated } = await admin
+    const { data: updated, error: updateError } = await admin
       .from("tasks")
       .update({ status: "completed", payment_status: "completed", payment_txid: txData.hash, payment_completed_at: now })
       .eq("id", taskId)
@@ -179,8 +179,18 @@ export async function POST(req: Request) {
       .select("id")
       .maybeSingle();
 
+    if (updateError) {
+      console.error("verify-txid: could not complete task", taskId, updateError);
+      return NextResponse.json(
+        { error: "Your payment was found, but we couldn't close the task. Please try again with the same transaction ID." },
+        { status: 500 }
+      );
+    }
+
     if (updated) {
-      await admin.from("payment_ledger").upsert(
+      // Plain insert: the unique index on transaction_reference is partial, so
+      // Postgres rejects ON CONFLICT on it and the row was never saved.
+      const { error: ledgerError } = await admin.from("payment_ledger").insert(
         {
           task_id: taskId,
           tasker_id: user.id,
@@ -191,9 +201,11 @@ export async function POST(req: Request) {
           transaction_reference: txData.hash,
           confirmed_by_tasker: true,
           updated_at: now,
-        },
-        { onConflict: "transaction_reference" }
+        }
       );
+      if (ledgerError && ledgerError.code !== "23505") {
+        console.error("payment_ledger insert failed:", ledgerError);
+      }
     }
 
     return NextResponse.json({

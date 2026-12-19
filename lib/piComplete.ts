@@ -83,7 +83,8 @@ async function applySideEffects(a: { kind: string; taskId: string | null; userId
       .maybeSingle();
 
     if (task) {
-      await admin.from("payment_ledger").upsert(
+      // Insert, not upsert: the unique index is partial, so ON CONFLICT is rejected.
+      const { error: ledgerError } = await admin.from("payment_ledger").insert(
         {
           task_id: task.id,
           tasker_id: a.userId,
@@ -94,9 +95,11 @@ async function applySideEffects(a: { kind: string; taskId: string | null; userId
           transaction_reference: a.txid,
           confirmed_by_tasker: true,
           updated_at: now,
-        },
-        { onConflict: "transaction_reference" }
+        }
       );
+      if (ledgerError && ledgerError.code !== "23505") {
+        console.error("payment_ledger insert failed:", ledgerError);
+      }
     }
   }
 }

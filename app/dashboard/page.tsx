@@ -19,10 +19,12 @@ import {
   CalendarDays, Sparkles, UserRound, MapPin, Globe, Lock,
 } from "lucide-react";
 import { notify } from "@/lib/toast";
+import { closedTaskMessage, fetchTaskStatus, isTaskCompleted, isTaskOpen } from "@/lib/taskStatus";
 
 interface Task {
   id: string;
   poster_id: string;
+  assignee_id?: string | null;
   title: string;
   description: string;
   category: string;
@@ -639,9 +641,16 @@ export default function DashboardPage() {
 
     let result;
     if (form.id) {
+      // Editing must never change the status: sending "open" here used to
+      // reopen tasks that were already assigned or completed.
+      const { id: _id, poster_id: _poster, status: _status, ...changes } = taskData;
+      if (isTaskCompleted(await fetchTaskStatus(form.id))) {
+        setMessage(closedTaskMessage("completed"));
+        return;
+      }
       result = await supabase
         .from("tasks")
-        .update(taskData)
+        .update(changes)
         .eq("id", form.id)
         .select();
     } else {
@@ -717,10 +726,10 @@ export default function DashboardPage() {
         .eq("poster_id", user.id);
 
       if (tasks) {
-        const active = tasks.filter((t) => t.status === "active");
-        const pending = tasks.filter((t) => t.status === "open");
-        const completed = tasks.filter((t) => t.status === "completed");
-        setProfileTasks({ active, pending, completed });
+        const active = tasks.filter((t) => !isTaskOpen(t.status) && !isTaskCompleted(t.status));
+        const pending = tasks.filter((t) => isTaskOpen(t.status));
+        const completed = tasks.filter((t) => isTaskCompleted(t.status));
+        setProfileTasks({ active, pending, completed } as any);
         if (active.length > 0) loadSubmissionsForTasks(active.map((t) => t.id));
       }
     } else {
@@ -738,11 +747,14 @@ export default function DashboardPage() {
           .in("id", taskIds);
 
         if (tasks) {
-          // Filter by task status only (same as tasker view)
-          const active = tasks.filter((t) => t.status === "active");
-          const pending = tasks.filter((t) => t.status === "open");
-          const completed = tasks.filter((t) => t.status === "completed");
-          setProfileTasks({ active, pending, completed });
+          // Active and completed only list tasks this freelancer was chosen
+          // for, not every task they once applied to.
+          const approved = new Set(apps.filter((a) => a.status === "approved").map((a) => a.task_id));
+          const mine = tasks.filter((t) => (t.assignee_id ? t.assignee_id === user.id : approved.has(t.id)));
+          const active = mine.filter((t) => !isTaskOpen(t.status) && !isTaskCompleted(t.status));
+          const pending = tasks.filter((t) => isTaskOpen(t.status));
+          const completed = mine.filter((t) => isTaskCompleted(t.status));
+          setProfileTasks({ active, pending, completed } as any);
         }
       } else {
         setProfileTasks({ active: [], pending: [], completed: [] });
@@ -1058,6 +1070,14 @@ export default function DashboardPage() {
       return;
     }
 
+    // The list may be a few seconds old: check the task is still open.
+    const status = await fetchTaskStatus(taskId);
+    if (status && !isTaskOpen(status)) {
+      notify(closedTaskMessage(status), "info");
+      fetchTasks();
+      return;
+    }
+
     // A freelancer needs a Pi wallet on file so the tasker can pay them.
     // Most users already have one (saved automatically at Pi login).
     try {
@@ -1136,6 +1156,17 @@ export default function DashboardPage() {
 
     setIsSubmittingApplication(true);
 
+    // Someone may have been chosen while the form was being filled in.
+    const status = await fetchTaskStatus(selectedTaskId);
+    if (status && !isTaskOpen(status)) {
+      notify(closedTaskMessage(status), "info");
+      setShowApplicationModal(false);
+      setSelectedTaskId(null);
+      setIsSubmittingApplication(false);
+      fetchTasks();
+      return;
+    }
+
     // Generate UUID for applications
     const generateUUID = () => {
       return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
@@ -1212,6 +1243,14 @@ export default function DashboardPage() {
     .single();
 
   const taskId = appData?.task_id || reviewTaskId;
+
+  // Approving on a closed task would switch it back to active.
+  const currentStatus = taskId ? await fetchTaskStatus(taskId) : null;
+  if (currentStatus && !isTaskOpen(currentStatus)) {
+    notify(closedTaskMessage(currentStatus), "info");
+    setReviewLoading(false);
+    return;
+  }
 
   const { error } = await supabase
     .from("applications")
@@ -1803,13 +1842,19 @@ const handleUpdateFreelancerUsername = async () => {
                   <p className="glass-text-muted text-sm">{tr("No completed tasks")}</p>
                 ) : (
                   <div className="space-y-2">
-                    {profileTasks.completed.map((task) => (
-                      <div key={task.id} className="glass-list-item p-3">
-                        <p className="font-semibold text-sm glass-text">{task.title}</p>
-                        <p className="text-xs glass-text-muted">
-                          Budget: {task.budget} π
-                        </p>
-                      </div>
+                    {profileTasks.completed.map((task: any) => (
+                      <button
+                        key={task.id}
+                        type="button"
+                        onClick={() => notify(closedTaskMessage(task.status), "success")}
+                        className="glass-list-item p-3 w-full text-left flex justify-between items-center gap-2"
+                      >
+                        <span className="min-w-0">
+                          <span className="block font-semibold text-sm glass-text truncate">{task.title}</span>
+                          <span className="block text-xs glass-text-muted">{tr("Budget:")} {task.budget} π</span>
+                        </span>
+                        <span className="tag shrink-0"><CheckCircle2 size={12} /> {tr("Completed")}</span>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -2402,10 +2447,15 @@ const handleUpdateFreelancerUsername = async () => {
                 return task.location_continent === locationFilter;
               })
               .filter(task => !countryFilter || task.location_country === countryFilter)
-              .map((task) => (
+              .map((task) => {
+                const completed = isTaskCompleted(task.status);
+                const closed = !isTaskOpen(task.status);
+                const involved = user?.id === task.poster_id || user?.id === task.assignee_id;
+                return (
               <div
                 key={task.id}
-                className={`glass-list-item p-4 flex flex-col sm:flex-row sm:justify-between sm:items-center${task.status === "completed" ? " opacity-50 grayscale" : ""}`}
+                onClick={closed && (completed || !involved) ? () => notify(closedTaskMessage(task.status), "info") : undefined}
+                className={`glass-list-item p-4 flex flex-col sm:flex-row sm:justify-between sm:items-center${completed || (closed && !involved) ? " opacity-50 grayscale cursor-pointer" : ""}`}
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-3">
@@ -2432,8 +2482,8 @@ const handleUpdateFreelancerUsername = async () => {
                     ) : (
                       <span className="tag"><Globe size={12} /> {tr("Remote")}</span>
                     )}
-                    {task.status === "completed" && (
-                      <span className="tag text-white/50"><Lock size={12} /> {tr("Closed")}</span>
+                    {closed && (
+                      <span className="tag text-white/50"><Lock size={12} /> {completed ? tr("Completed") : tr("In progress")}</span>
                     )}
                   </div>
                 </div>
@@ -2441,20 +2491,22 @@ const handleUpdateFreelancerUsername = async () => {
                 <div className="flex gap-2 mt-3 sm:mt-0 flex-wrap sm:flex-nowrap">
                   {user?.id === task.poster_id ? (
                     <>
+                      {!completed && (
+                        <button
+                          onClick={() => handleEdit(task)}
+                          className="glass-button glass-button-primary px-3 py-1 text-sm"
+                        >
+                          Edit
+                        </button>
+                      )}
                       <button
-                        onClick={() => handleEdit(task)}
-                        className="glass-button glass-button-primary px-3 py-1 text-sm"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(task.id)}
+                        onClick={(e) => { e.stopPropagation(); handleDelete(task.id); }}
                         className="glass-button glass-button-danger px-3 py-1 text-sm"
                       >
                         Delete
                       </button>
                     </>
-                  ) : task.status === "completed" ? null : (
+                  ) : closed ? null : (
                     <button
                       onClick={() => handleApplyToTask(task.id)}
                       className="glass-button glass-button-success px-3 py-1 text-sm"
@@ -2464,7 +2516,8 @@ const handleUpdateFreelancerUsername = async () => {
                   )}
                 </div>
               </div>
-            ))}
+                );
+              })}
           </div>
         )}
       </div>

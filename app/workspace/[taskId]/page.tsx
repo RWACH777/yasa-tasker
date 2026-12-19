@@ -257,6 +257,7 @@ export default function WorkspacePage() {
   const isRevision = submission?.status === "revision_requested";
   const isAccepted = submission?.status === "accepted";
   const isPending = submission?.status === "pending";
+  const isCompleted = task?.status === "completed";
 
   return (
     <div className="min-h-screen glass-dark app-background flex flex-col">
@@ -299,7 +300,13 @@ export default function WorkspacePage() {
           </div>
         )}
 
-        {isAccepted && (
+        {isCompleted && (
+          <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4 mb-4 text-center">
+            <p className="text-green-400 font-semibold">{tr("This task is completed.")}</p>
+          </div>
+        )}
+
+        {isAccepted && !isCompleted && (
           <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4 mb-4 text-center">
             <p className="text-green-400 font-semibold">{tr("✅ Your submission was accepted!")}</p>
             <p className="text-sm glass-text-muted mt-1">{tr("The tasker will now proceed with payment.")}</p>
@@ -308,7 +315,7 @@ export default function WorkspacePage() {
       </div>
 
       {/* Main Layout */}
-      {!isAccepted && (
+      {!isAccepted && !isCompleted && (
         <div className="max-w-6xl mx-auto w-full px-4 pb-6 flex flex-col gap-4 flex-1">
 
           {/* AI Toolbar (horizontal, above editor) */}

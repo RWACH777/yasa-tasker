@@ -10,6 +10,8 @@ import Sidebar from "@/app/components/Sidebar";
 import { markNotificationsRead } from "@/lib/markRead";
 import BackButton from "@/app/components/BackButton";
 import { Menu as MenuIcon } from "lucide-react";
+import { notify } from "@/lib/toast";
+import { closedTaskMessage, fetchTaskStatus, isTaskOpen } from "@/lib/taskStatus";
 
 interface Application {
   id: string;
@@ -158,6 +160,13 @@ export default function NotificationsPage() {
     }
 
     if (!taskId) {
+      return;
+    }
+
+    // Approving an old application must not reopen an assigned or completed task.
+    const status = await fetchTaskStatus(taskId);
+    if (status && !isTaskOpen(status)) {
+      notify(closedTaskMessage(status), "info");
       return;
     }
 
